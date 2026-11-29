@@ -1,0 +1,779 @@
+{
+ "_source": "market-monitor",
+ "_schema": 5,
+ "version": "v29.15",
+ "date": "2026-11-29",
+ "generated": "2026-11-29T16:19:07+09:00",
+ "fails": [],
+ "fails_alloc": [],
+ "fails_minor": [],
+ "markets": {
+  "KR": {
+   "crash": 0,
+   "bubble": 100,
+   "score": 0,
+   "axes": [
+    [
+     "대외수지",
+     0,
+     -379827.0,
+     {
+      "value": -379827.0,
+      "top": 50.0,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 547,
+      "score": 0,
+      "asof": "202609",
+      "below": true,
+      "floor": 50.0
+     }
+    ],
+    [
+     "환율",
+     0,
+     -6.18,
+     {
+      "value": -6.1762,
+      "top": 50.0,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 547,
+      "score": 0,
+      "asof": "20261030",
+      "below": true,
+      "floor": 50.0
+     }
+    ],
+    [
+     "주택",
+     0,
+     3.22,
+     {
+      "value": 3.2241,
+      "top": 39.0,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 475,
+      "score": 0,
+      "asof": "202610",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "미국전이",
+     0,
+     null,
+     {
+      "note": "한국 위기 8건 중 7건이 외부 충격의 전이였다"
+     }
+    ]
+   ],
+   "valuation": 304.1,
+   "valuation_meta": {
+    "measures": "실질주가 (주가지수 ÷ 소비자물가)",
+    "not_measured": "기업이익 — 분모가 없어 실적 상승과 거품을 구분 못 한다",
+    "proxy": true,
+    "warn": "이익 대비가 아니라 주가 수준만 잰다. 실적이 늘어 오른 것도 높게 나온다",
+    "asof": "202610",
+    "nominal": 304.1,
+    "detail": {
+     "value": 304.1,
+     "top": 0.6,
+     "start": 20.0,
+     "full": 1.0,
+     "n": 546,
+     "score": 100,
+     "asof": "202610",
+     "below": false,
+     "floor": null
+    }
+   },
+   "cap": 0,
+   "target": 0,
+   "exec": 0,
+   "prev_exec": null,
+   "pending": null,
+   "pend_stale": false,
+   "pend_gap": null,
+   "hist_gap": null,
+   "hist_stale": false,
+   "no_hist": true,
+   "prev_date": null,
+   "trend_active": true,
+   "trend_desc": "전지수 200일선 하회: EWY -17.4%↓",
+   "trend_rule": "EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
+   "core_missing": [],
+   "buy_blocked": false,
+   "score_invalid": false,
+   "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
+   "px": 135.86
+  },
+  "US": {
+   "crash": 0,
+   "bubble": 0,
+   "score": 0,
+   "axes": [
+    [
+     "인플레",
+     0,
+     4.08,
+     {
+      "value": 4.0806,
+      "top": 29.1,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 942,
+      "score": 0,
+      "asof": "2026-10-01",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "금융환경",
+     0.0,
+     0.059,
+     {
+      "value": 0.059,
+      "top": 39.5,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 2850,
+      "score": 0,
+      "asof": "2026-11-20",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "자금시장",
+     0,
+     0.19,
+     {
+      "value": 0.19,
+      "top": 48.3,
+      "start": 20.0,
+      "full": 1.0,
+      "n": 6727,
+      "score": 0,
+      "asof": "2026-11-23",
+      "below": false,
+      "floor": null
+     }
+    ]
+   ],
+   "valuation": 2.177,
+   "valuation_meta": {
+    "주가": "2026-11-25",
+    "물가": "2026-10-01",
+    "기업이익": "2026-07-01",
+    "이익시차": 3,
+    "임계": {
+     "상위10%": 2.179,
+     "상위5%": 2.373,
+     "상위1%": 2.803
+    },
+    "구간": "상위 10% 미만",
+    "표본": "기업이익 기반 CAPE 근사 · 실제 CAPE 와 레벨 상관 0.721"
+   },
+   "cap": 0,
+   "target": 0,
+   "exec": 0,
+   "prev_exec": null,
+   "pending": null,
+   "pend_stale": false,
+   "pend_gap": null,
+   "hist_gap": null,
+   "hist_stale": false,
+   "no_hist": true,
+   "prev_date": null,
+   "trend_active": true,
+   "trend_desc": "전지수 200일선 하회: SPY -0.7%↓, QQQ -4.8%↓",
+   "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%",
+   "core_missing": [],
+   "buy_blocked": false,
+   "score_invalid": false,
+   "judge": "붕괴 신호 없음 (0점).",
+   "px": 728.32
+  }
+ },
+ "briefing": {
+  "head": "오늘 배분을 맞춥니다 (어제 기록이 없는 첫 실행입니다). 그리고 먼저 볼 것이 2건 있습니다.",
+  "sections": [
+   [
+    "오늘 할 일",
+    [
+     "🇰🇷 한국 주식 0% 로 맞춥니다 — 어제 기록이 없는 첫 실행입니다. 2일 확인을 건너뛰었습니다.",
+     "🇺🇸 미국 주식 0% 로 맞춥니다 — 어제 기록이 없는 첫 실행입니다. 2일 확인을 건너뛰었습니다."
+    ]
+   ],
+   [
+    "왜 그 숫자인가",
+    [
+     "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
+     "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
+     "   추세필터: 전지수 200일선 하회: EWY -17.4%↓",
+     "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
+     "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
+     "   추세필터: 전지수 200일선 하회: SPY -0.7%↓, QQQ -4.8%↓"
+    ]
+   ],
+   [
+    "믿어도 되는가",
+    [
+     "🇰🇷 한국 이력이 없어 2일 확인을 건너뛰고 목표를 바로 반영했습니다. 같은 폴더에서 매일 돌려야 확인이 작동합니다.",
+     "🇺🇸 미국 이력이 없어 2일 확인을 건너뛰고 목표를 바로 반영했습니다. 같은 폴더에서 매일 돌려야 확인이 작동합니다."
+    ]
+   ],
+   [
+    "배분을 바꾸지 않는 참고",
+    [
+     "🇰🇷 한국 밸류 점수 100 — 실질주가 레벨이 역사상 상위입니다 (이익 분모 없음).",
+     "🇰🇷 한국 과열 가격 선행 34, 안전자산 외면 68.",
+     "🇺🇸 미국 과열 가격 선행 88, 안전자산 외면 72.",
+     "이 숫자들은 배분을 바꾸지 않습니다. 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다."
+    ]
+   ]
+  ]
+ },
+ "heat": {
+  "axes": [
+   {
+    "name": "가격 선행",
+    "score": 88,
+    "used": 1,
+    "total": 1,
+    "missing": []
+   },
+   {
+    "name": "안전자산 외면",
+    "score": 72,
+    "used": 1,
+    "total": 1,
+    "missing": []
+   }
+  ],
+  "items": [
+   {
+    "key": "P2",
+    "name": "S&P ÷ 기업이익",
+    "axis": "가격 선행",
+    "why": "주가가 벌어들이는 것보다 앞서갔나",
+    "pct": 88.0,
+    "raw": 1.6514,
+    "base": "1971-02~2026-09",
+    "n": 14018
+   },
+   {
+    "key": "Q2",
+    "name": "나스닥 − 금",
+    "axis": "안전자산 외면",
+    "why": "안전자산이 밀려났나",
+    "pct": 72.0,
+    "raw": 0.1618,
+    "base": "2001-08~2026-09",
+    "n": 6276
+   }
+  ],
+  "role": "참고용 · 배분 미반영",
+  "fetch_failed": []
+ },
+ "heat_kr": {
+  "axes": [
+   {
+    "name": "가격 선행",
+    "score": 34,
+    "used": 2,
+    "total": 2,
+    "missing": []
+   },
+   {
+    "name": "안전자산 외면",
+    "score": 68,
+    "used": 2,
+    "total": 2,
+    "missing": []
+   }
+  ],
+  "items": [
+   {
+    "key": "KP1",
+    "name": "코스피 − 구리",
+    "axis": "가격 선행",
+    "why": "가격이 글로벌 실물보다 앞서갔나",
+    "pct": 67.0,
+    "raw": 0.0819,
+    "base": "2001-08~2026-08",
+    "n": 301
+   },
+   {
+    "key": "KP2",
+    "name": "코스피 − 수출",
+    "axis": "가격 선행",
+    "why": "가격이 국내 실물보다 앞서갔나",
+    "pct": 0.0,
+    "raw": -0.874,
+    "base": "1995-11~2026-07",
+    "n": 369
+   },
+   {
+    "key": "KQ1",
+    "name": "코스피 − 금",
+    "axis": "안전자산 외면",
+    "why": "안전자산이 밀려났나",
+    "pct": 91.0,
+    "raw": 0.316,
+    "base": "2001-08~2026-08",
+    "n": 301
+   },
+   {
+    "key": "KQ2",
+    "name": "신용 뒤집기",
+    "axis": "안전자산 외면",
+    "why": "신용시장이 안 무서워하나",
+    "pct": 44.0,
+    "raw": -0.688,
+    "base": "1995-05~2026-07",
+    "n": 375
+   }
+  ],
+  "role": "참고용 · 배분 미반영",
+  "caution": "표본을 반으로 가르면 두 축이 서로 다른 반쪽에서만 작동한다 — 가격 선행는 후반에 부호가 뒤집힌다. 인수인계 11-F",
+  "fetch_failed": []
+ },
+ "hist": {
+  "US": [
+   {
+    "date": "2026-11-29",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 728.32
+   }
+  ],
+  "KR": [
+   {
+    "date": "2026-11-29",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 135.86
+   }
+  ]
+ },
+ "inputs": [
+  {
+   "src": "FRED",
+   "key": "ICSA",
+   "name": "신규 실업수당",
+   "role": "표시용 · 기각",
+   "code": "ICSA",
+   "url": "https://fred.stlouisfed.org/series/ICSA",
+   "used": false,
+   "cur": 189000.0,
+   "asof": "2026-11-21"
+  },
+  {
+   "src": "FRED",
+   "key": "T10Y2Y",
+   "name": "장단기 금리차",
+   "role": "화면 표시 · v28 기각",
+   "code": "T10Y2Y",
+   "url": "https://fred.stlouisfed.org/series/T10Y2Y",
+   "used": false,
+   "cur": 0.25,
+   "asof": "2026-11-27"
+  },
+  {
+   "src": "FRED",
+   "key": "BAMLH0A0HYM2",
+   "name": "하이일드 스프레드",
+   "role": "화면 표시(신용 모드)",
+   "code": "BAMLH0A0HYM2",
+   "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+   "used": false,
+   "cur": 3.77,
+   "asof": "2026-11-26"
+  },
+  {
+   "src": "FRED",
+   "key": "WM2NS",
+   "name": "M2 통화량",
+   "role": "표시용 · 기각",
+   "code": "WM2NS",
+   "url": "https://fred.stlouisfed.org/series/WM2NS",
+   "used": false,
+   "cur": 23489.1,
+   "asof": "2026-11-02"
+  },
+  {
+   "src": "FRED",
+   "key": "RSXFS",
+   "name": "소매판매",
+   "role": "표시용 · 기각",
+   "code": "RSXFS",
+   "url": "https://fred.stlouisfed.org/series/RSXFS",
+   "used": false,
+   "cur": 655299.0,
+   "asof": "2026-10-01"
+  },
+  {
+   "src": "FRED",
+   "key": "PCEPILFE",
+   "name": "근원 PCE",
+   "role": "표시용 · 기각",
+   "code": "PCEPILFE",
+   "url": "https://fred.stlouisfed.org/series/PCEPILFE",
+   "used": false,
+   "cur": 131.312,
+   "asof": "2026-10-01"
+  },
+  {
+   "src": "FRED",
+   "key": "UMCSENT",
+   "name": "소비자심리",
+   "role": "표시용 · 기각",
+   "code": "UMCSENT",
+   "url": "https://fred.stlouisfed.org/series/UMCSENT",
+   "used": false,
+   "cur": 48.0,
+   "asof": "2026-10-01"
+  },
+  {
+   "src": "FRED",
+   "key": "VIXCLS",
+   "name": "VIX 지수",
+   "role": "표시용 · 기각",
+   "code": "VIXCLS",
+   "url": "https://fred.stlouisfed.org/series/VIXCLS",
+   "used": false,
+   "cur": 26.8,
+   "asof": "2026-11-26"
+  },
+  {
+   "src": "FRED",
+   "key": "CPIAUCSL",
+   "name": "소비자물가",
+   "role": "축: 미국 인플레",
+   "code": "CPIAUCSL",
+   "url": "https://fred.stlouisfed.org/series/CPIAUCSL",
+   "used": true,
+   "cur": 337.476,
+   "asof": "2026-10-01"
+  },
+  {
+   "src": "FRED",
+   "key": "NFCI",
+   "name": "시카고 금융환경지수",
+   "role": "축: 미국 금융환경",
+   "code": "NFCI",
+   "url": "https://fred.stlouisfed.org/series/NFCI",
+   "used": true,
+   "cur": -0.444,
+   "asof": "2026-11-20"
+  },
+  {
+   "src": "FRED",
+   "key": "CP",
+   "name": "기업이익 (분기)",
+   "role": "거품 축 원자료",
+   "code": "CP",
+   "url": "https://fred.stlouisfed.org/series/CP",
+   "used": false,
+   "cur": 4419.035,
+   "asof": "2026-07-01"
+  },
+  {
+   "src": "FRED",
+   "key": "SP500",
+   "name": "S&P500 지수",
+   "role": "거품 축 원자료",
+   "code": "SP500",
+   "url": "https://fred.stlouisfed.org/series/SP500",
+   "used": false,
+   "cur": 7182.78,
+   "asof": "2026-11-25"
+  },
+  {
+   "src": "FRED",
+   "key": "BAA10Y",
+   "name": "BAA10Y",
+   "role": "표시용",
+   "code": "BAA10Y",
+   "url": "https://fred.stlouisfed.org/series/BAA10Y",
+   "used": false,
+   "cur": 1.61,
+   "asof": "2026-11-24"
+  },
+  {
+   "src": "FRED",
+   "key": "CPSPREAD",
+   "name": "CP금리−국채 스프레드 (DCPF3M−DTB3)",
+   "role": "축: 미국 자금시장",
+   "code": "CP − TB3M 계산값",
+   "url": null,
+   "used": true,
+   "cur": 0.1900000000000004,
+   "asof": "2026-11-23"
+  },
+  {
+   "src": "ECOS",
+   "key": "ca_hist",
+   "name": "경상수지 12개월 누적",
+   "role": "축: 한국 대외수지",
+   "code": "301Y013/000000",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 61457.5,
+   "asof": "202609"
+  },
+  {
+   "src": "ECOS",
+   "key": "usdkrw_eom",
+   "name": "원달러 월말 기말환율",
+   "role": "축: 한국 환율",
+   "code": "731Y001/0000001",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 1335.3,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "house",
+   "name": "KB 주택매매가격지수",
+   "role": "축: 한국 주택",
+   "code": "901Y062/P63A",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 102.419,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "kr_stock",
+   "name": "한국 주가지수",
+   "role": "거품 축 원자료",
+   "code": "902Y002/KOR",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": false,
+   "cur": 304.1,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "kr_cpi",
+   "name": "한국 소비자물가",
+   "role": "거품 축 원자료",
+   "code": "901Y009/0",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": false,
+   "cur": 120.73,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "leading",
+   "name": "선행지수 순환변동치",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 104.1,
+   "asof": "202609"
+  },
+  {
+   "src": "ECOS",
+   "key": "export",
+   "name": "수출금액지수",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 276.25,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "baserate",
+   "name": "한국은행 기준금리",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 3.25,
+   "asof": "20261127"
+  },
+  {
+   "src": "ECOS",
+   "key": "ppi",
+   "name": "생산자물가지수",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 129.66,
+   "asof": "202610"
+  },
+  {
+   "src": "ECOS",
+   "key": "ca",
+   "name": "경상수지(최신)",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 61457.5,
+   "asof": "202609"
+  },
+  {
+   "src": "ECOS",
+   "key": "usdkrw",
+   "name": "원달러(일별 최신)",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 1337.9,
+   "asof": "20261127"
+  },
+  {
+   "src": "ECOS",
+   "key": "jpykrw",
+   "name": "원엔(100엔)",
+   "role": "표시용 · krCrash 에서 제거됨",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 842.95,
+   "asof": "20261127"
+  }
+ ],
+ "tickers": [
+  {
+   "sym": "QQQ",
+   "desc": "나스닥100",
+   "url": "https://finance.yahoo.com/quote/QQQ",
+   "role": "축: 미국 추세필터",
+   "used": true,
+   "cur": 650.99,
+   "rsi": 44.0,
+   "zRet": 0.56,
+   "zVol": 2.59,
+   "fromHigh": -0.1431,
+   "vsMa200": -0.0478
+  },
+  {
+   "sym": "SPY",
+   "desc": "미국 대형주",
+   "url": "https://finance.yahoo.com/quote/SPY",
+   "role": "축: 미국 추세필터",
+   "used": true,
+   "cur": 728.32,
+   "rsi": 45.0,
+   "zRet": 1.19,
+   "zVol": 2.74,
+   "fromHigh": -0.0652,
+   "vsMa200": -0.0068
+  },
+  {
+   "sym": "VIXY",
+   "desc": "변동성",
+   "url": "https://finance.yahoo.com/quote/VIXY",
+   "role": "표시용",
+   "used": false,
+   "cur": 21.47,
+   "rsi": 54.5,
+   "zRet": -0.91,
+   "zVol": 2.06,
+   "fromHigh": -0.4384,
+   "vsMa200": -0.0714
+  },
+  {
+   "sym": "EWY",
+   "desc": "한국",
+   "url": "https://finance.yahoo.com/quote/EWY",
+   "role": "축: 한국 추세필터",
+   "used": true,
+   "cur": 135.86,
+   "rsi": 44.2,
+   "zRet": 0.52,
+   "zVol": 2.23,
+   "fromHigh": -0.3802,
+   "vsMa200": -0.1738
+  },
+  {
+   "sym": "USD/KRW",
+   "desc": "원달러",
+   "url": "https://finance.yahoo.com/quote/KRW=X",
+   "role": "표시용",
+   "used": false,
+   "cur": 1334.5238,
+   "rsi": 42.9,
+   "zRet": -0.55,
+   "zVol": -0.03,
+   "fromHigh": -0.1443,
+   "vsMa200": -0.0596
+  }
+ ],
+ "limits": {
+  "인플레": {
+   "표본": "CPI 전년비 1948~ (942개월). 실시간 검증 2건(2020·2022)",
+   "소급": false
+  },
+  "금융환경": {
+   "표본": "NFCI 52주변화 1972~ (2850주). 2011년 이전은 소급 산출",
+   "소급": true,
+   "주의": "실시간 구간(2011~)에서는 2020년 -7.6%, 2022년 -18%에서 켜졌다. 0.7배로 줄여 쓴다"
+  },
+  "자금시장": {
+   "표본": "CP-국채 1997~ (6727일). 위기 3건(2000·2007·2018)",
+   "소급": false,
+   "주의": "TED 대체재. 리먼 절정 백분위 100%, 코로나 바닥 100%"
+  },
+  "거품": {
+   "표본": "기업이익 기반 CAPE 근사. 실제 CAPE와 레벨 상관 0.721",
+   "소급": false,
+   "주의": "배분에 반영하지 않는다"
+  }
+ },
+ "limits_kr": {
+  "대외수지": {
+   "표본": "경상수지 12개월 누적 1981~ (547개월). 위기 표본은 1997 하나뿐",
+   "소급": false,
+   "주의": "1996-06 에 상위 3.6%로 켜졌다(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 3.1%). 다만 IMF 1건에 기대고 있어 재현 근거가 얇다"
+  },
+  "환율": {
+   "표본": "원달러 월말 기말환율 전년비 1981~ (547개월)",
+   "소급": false,
+   "주의": "ECOS 일별(731Y001)의 월 마지막 영업일 종가를 12개월 전과 비교한다. 눈금표와 산출 주기가 같다. 월 1회 갱신이라 월중 급등은 다음 달에 반영된다"
+  },
+  "주택": {
+   "표본": "KB 주택매매가격지수 전년비 1987~ (475개월)",
+   "소급": false,
+   "주의": "2021-07 코스피 고점에 상위 10.3%(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 9.6%). 운영은 ECOS 가 그 달 말에 주는 당월 값을 바로 쓴다. 백테스트는 한 달 늦게 본다(lag 1). 그래서 화면 표의 2021-07 값 51 은 백테스트 기준이고 운영 기준으로는 54.5 다. 방어 성과는 어느 쪽이든 같다(비교_주택지연.py)"
+  },
+  "미국전이": {
+   "표본": "한국 위기 8건 중 7건이 외부 충격의 전이였다",
+   "소급": false,
+   "주의": "미국 붕괴 점수를 그대로 가져온다. 한국 위기 방어의 주력은 여전히 추세필터다"
+  },
+  "거품": {
+   "표본": "실질주가(주가지수 ÷ 소비자물가) 1981~ (546개월). v29.7에 부동산에서 교체",
+   "소급": false,
+   "주의": "배분에 반영하지 않는다. 이익 분모가 없어 실적 상승과 거품을 구분하지 못한다. 월별 2개월 지연"
+  }
+ },
+ "scale": {
+  "방식": "고정 눈금(전체 역사 백분위)",
+  "시작": 80.0,
+  "만점": 99.0,
+  "설명": "80%부터 점수가 시작해 99%에서 100점. 중간 구간은 0. 롤링 z를 쓰던 v29.0은 위기가 길어지면 점수가 떨어져 2009-03 낙폭 -56.5%에 26점이 나왔다."
+ }
+}
