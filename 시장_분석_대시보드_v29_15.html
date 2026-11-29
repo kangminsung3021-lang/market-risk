@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시장 분석 대시보드 v29.15</title>
+<!-- [v29.52] **폰 홈화면 앱.** 이 파일은 GitHub Pages 로도 올라가고,
+     거기서는 index.html 이라는 이름으로 서빙된다. 아래 경로는 전부
+     상대경로라 로컬(127.0.0.1)에서도 Pages 에서도 같이 동작한다.
+     파일을 그냥 더블클릭해 여는 file:// 에서는 서비스워커가 안 돈다 —
+     그게 맞다. 그 경우 지금처럼 state.json 을 끌어다 놓는 길이 남는다. -->
+<meta name="theme-color" content="#101216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="시장">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{
+  --bg:#080a0f;--panel:#0d1117;--panel2:#0a0d14;
+  --border:#1e2535;--txt:#e2e8f0;--muted:#64748b;
+  --accent:#38bdf8;--safe:#34d399;--warn:#fbbf24;--danger:#fb7185;
+  --radius:14px;
+  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--txt);font-size:13px;}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 80px;}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+.header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+.header p{margin:4px 0 0;font-size:12px;color:var(--muted);}
+.btn{cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.04);padding:8px 16px;border-radius:8px;color:var(--txt);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s;white-space:nowrap;}
+.btn:hover{background:rgba(255,255,255,0.08);}
+.btn-small{font-size:11px;padding:4px 8px;background:rgba(56,189,248,0.12);color:var(--accent);border:1px solid rgba(56,189,248,0.35);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:0;}
+.btn-small:hover{background:rgba(56,189,248,0.25);}
+.spin{animation:spin 1s linear infinite;}
+@keyframes spin{100%{transform:rotate(360deg);}}
+.card{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.12),transparent);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:860px){.grid-2{grid-template-columns:1fr;}}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.sec-hd h2{margin:0;font-size:15px;font-weight:700;}
+.badge{font-size:10px;padding:3px 8px;border-radius:5px;background:rgba(255,255,255,0.05);color:var(--muted);font-weight:600;letter-spacing:0.5px;}
+.sec-wrap{margin-bottom:20px;}
+.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+/* [v29.52] 브리핑 머리줄 — 아침에 폰에서 **이 한 줄만 보고 닫아도** 되게. */
+.brief-head{font-size:17px;line-height:1.5;font-weight:700;margin:0 0 14px;
+  padding:12px 14px;border-radius:10px;background:rgba(120,160,255,.10);
+  border:1px solid rgba(120,160,255,.28);}
+.card-hd h3{margin:0;font-size:14px;font-weight:700;}
+.score-row{display:flex;gap:10px;margin-bottom:14px;}
+.score-box{flex:1;background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.04);border-radius:10px;padding:14px;text-align:center;}
+.score-label{font-size:11px;color:var(--muted);margin-bottom:6px;}
+/* [v29.9] 점수마다 역할을 붙인다. 거품 100 · 붕괴 0 · 배분 90% 가
+   나란히 있으면 사용자는 셋을 연결해 읽는다. 무엇이 배분을 정하는
+   숫자인지 숫자 옆에 적어야 오해가 안 생긴다. */
+.role-tag{margin-top:6px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;display:inline-block;letter-spacing:0.2px;}
+.role-on{background:rgba(46,158,91,0.15);color:#4cc07d;}
+.role-off{background:rgba(255,255,255,0.06);color:var(--muted);}
+.flow{margin-top:10px;padding:10px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);}
+.flow-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;}
+.flow-sep{border-top:1px solid rgba(255,255,255,0.12);margin:5px 0;}
+.flow-act{margin-top:8px;font-size:13px;font-weight:700;color:#4cc07d;}
+
+.score-val{font-size:32px;font-weight:800;line-height:1;}
+.bar-bg{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;margin-top:8px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+.c-safe{color:var(--safe);}.bg-safe{background:var(--safe);}
+.c-warn{color:var(--warn);}.bg-warn{background:var(--warn);}
+.c-danger{color:var(--danger);}.bg-danger{background:var(--danger);}
+.c-pending{color:var(--muted);}.bg-pending{background:var(--muted);}
+.c-muted{color:var(--muted);}
+.comment{background:rgba(255,255,255,0.02);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.6;color:var(--muted);margin-bottom:14px;}
+.comment b{color:var(--txt);}
+.tab-wrap{border-top:1px solid var(--border);padding-top:12px;}
+.tabs{display:flex;gap:6px;margin-bottom:10px;}
+.tab-btn{flex:1;padding:8px;text-align:center;cursor:pointer;font-size:11px;color:var(--muted);font-weight:600;background:rgba(255,255,255,0.02);border-radius:7px;border:1px solid transparent;}
+.tab-btn.active{color:var(--accent);border-color:rgba(56,189,248,0.2);background:transparent;}
+.receipt-table{width:100%;border-collapse:collapse;font-size:11px;}
+.receipt-table th{text-align:left;color:var(--muted);padding:6px 5px;border-bottom:1px solid var(--border);font-weight:500;}
+.receipt-table td{padding:6px 5px;border-bottom:1px solid rgba(255,255,255,0.02);}
+.receipt-table .num{font-family:monospace;text-align:right;}
+.receipt-table .impact{font-weight:700;text-align:right;}
+.level-tag{font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;margin-left:3px;}
+.tag-d{background:rgba(251,113,133,0.15);color:var(--danger);}
+.tag-w{background:rgba(251,191,36,0.15);color:var(--warn);}
+.st-tag{font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,0.04);color:var(--muted);}
+.st-tag.hit{background:rgba(251,113,133,0.1);color:var(--danger);}
+.timing-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.t-item{background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.04);border-radius:8px;padding:12px;}
+.t-label{font-size:10px;color:var(--muted);font-weight:600;margin-bottom:4px;}
+.t-val{font-size:22px;font-weight:800;line-height:1;margin-bottom:3px;}
+.t-desc{font-size:10px;color:var(--muted);}
+.t-bar-bg{height:3px;background:rgba(255,255,255,0.05);border-radius:2px;margin-top:6px;overflow:hidden;}
+.t-bar{height:100%;border-radius:2px;transition:width 0.5s;}
+.api-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+@media(max-width:640px){.api-grid{grid-template-columns:1fr;}}
+.api-label{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-bottom:4px;}
+.api-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);color:var(--txt);padding:7px 10px;border-radius:7px;font-size:12px;outline:none;font-family:monospace;}
+.api-input:focus{border-color:var(--accent);}
+.key-st{font-size:10px;margin-top:3px;}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+/* [v29.17] min-width:680px 때문에 3칸짜리 표가 무조건 화면을 넘겨
+   가로 스크롤이 생겼다. grid-2 로 카드가 반폭이면 더 심하다.
+   줄바꿈만 풀었을 때 안 고쳐진 이유가 이것이다 — **원인이 nowrap 이
+   아니라 최소 너비였다.** 칸 수가 적은 표까지 한 값으로 묶은 것이 문제다. */
+.data-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed;}
+.data-table th{text-align:left;color:var(--muted);padding:8px;border-bottom:1px solid var(--border);font-weight:500;white-space:normal;}
+.data-table td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.02);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;}
+/* [v29.29] **칸 너비를 안 정해서 밀렸다.** table-layout:fixed 는 너비를
+   안 주면 칸을 똑같이 나눈다. 그래서 '점수' 칸이 '1996-06 IMF 1년반 전'
+   과 같은 폭을 차지하고, 긴 첫 칸은 줄바꿈되어 표가 어긋나 보였다.
+   colgroup 으로 폭을 주고 숫자 칸은 오른쪽으로 세운다. */
+.data-table td.num,.data-table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.data-table td.mid,.data-table th.mid{text-align:center;}
+/* [v29.17] 역대 위기 기준표에 가로 스크롤이 생겼다. '1996-06 IMF 1년반 전'
+   같은 긴 시점 이름이 nowrap 이라 표가 화면을 넘겼다. 첫 칸만 줄바꿈을
+   허용하면 스크롤 없이 들어간다. 점수·축은 짧아 nowrap 이 맞다. */
+
+.ticker-link{color:var(--txt);text-decoration:none;font-weight:600;font-family:monospace;display:inline-flex;align-items:center;gap:3px;padding:3px 7px;background:rgba(255,255,255,0.04);border-radius:5px;}
+.ticker-link:hover{background:rgba(255,255,255,0.08);}
+.disclaimer{background:rgba(251,191,36,0.04);border:1px solid rgba(251,191,36,0.1);border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:11px;color:var(--muted);line-height:1.6;}
+.ph{min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.loading-text{animation:blink 1.2s infinite;color:var(--accent);}
+
+/* 영수증 목록 — v29 축 내역 표시용 */
+.receipt{padding:4px 0;}
+.r-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:7px 2px;border-bottom:1px solid var(--border);font-size:12px;}
+.r-row:last-child{border-bottom:none;}
+.r-row b{font-weight:700;white-space:nowrap;}
+.r-sub{color:var(--muted);font-size:11px;}
+.r-note{padding:8px 2px 2px;font-size:11px;color:var(--muted);line-height:1.7;}
+.r-why{padding:0 2px 7px 2px;font-size:11px;color:var(--accent);opacity:.85;line-height:1.6;}
+.r-formula{background:rgba(56,189,248,0.07);border:1px solid var(--border);
+  border-radius:8px;padding:9px 10px;margin-bottom:8px;font-size:12px;line-height:1.7;font-weight:600;}
+.r-why{padding:2px 2px 9px;font-size:11px;color:var(--muted);line-height:1.6;font-family:ui-monospace,monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>시장 분석 대시보드 v29.15</h1>
+      <p>붕괴 위험 · 추세 기반 자산배분 &nbsp;|&nbsp; <span id="lastUpdated">-</span></p>
+      <p class="r-sub" style="margin-top:2px;">[v29.9] 부제가 <b>매수타이밍</b>을 내걸고 있었습니다.
+      목적 문서 3절이 <b>"매수 타이밍이 지금 규칙에 없다"</b>고 못박아 두었는데 제목이 반대로 말하고 있었습니다.
+      이 엔진이 정하는 것은 "얼마나 뺄지"이지 "언제 살지"가 아닙니다.</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <label class="btn" style="cursor:pointer;" title="파일을 화면에 끌어다 놓아도 됩니다">state.json 열기 (끌어다 놓기도 됩니다)
+        <input type="file" id="stateFile" accept="application/json" style="display:none;" onchange="loadStateFile(event)">
+      </label>
+      <button class="btn" id="btnRun" onclick="runAll()">
+        <span id="btnIcon">▶</span><span id="btnText">새로고침</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="refreshProgress" class="disclaimer" style="display:none;"><span id="progressText"></span></div>
+
+  <div class="sec-wrap">
+    <div id="dropHint" style="display:none;position:fixed;inset:0;z-index:9999;
+       background:rgba(20,22,26,.88);align-items:center;justify-content:center;
+       font-size:22px;font-weight:700;color:#eaeaea;pointer-events:none;">
+    여기에 state.json 을 놓으세요
+  </div>
+
+  <!-- [v29.29] **맨 위 배분 요약을 뺐다.** 사용자 지시다.
+       같은 숫자가 맨 위와 3행에 두 번 뜨는 것이 혼란스러웠다.
+       배분은 3행 자산 배분 카드 한 곳에서만 말한다. -->
+
+  <!-- [v29.27] **탭을 걷어냈다.** v29.26 이 6,600px 를 넷으로 나눴는데,
+       탭은 나머지 셋을 숨긴다. 이 프로젝트에서 숨기는 것은 비싼 선택이다 —
+       목적 문서 2-5 는 화면의 모든 숫자가 왜 그 값인지 추적되어야 한다고
+       적었고, 안 보이는 근거는 추적할 수 없다.
+       **순서는 사용자가 정했다** — 1행 과열 · 2행 시장 온도 · 3행 자산 배분,
+       그 뒤에 자료. `pane_*` id 는 순서 검사가 쓰므로 그대로 둔다. -->
+
+  <!-- [v29.52] **브리핑을 화면에 올렸다.** monitor.py 가 만들어 state.json
+       에 넣어 둔 문장인데, 지금까지 콘솔과 메일에만 나가고 화면에는 없었다.
+       폰에서 아침에 보는 화면이라면 **맨 먼저 나와야 하는 것이 이것**이다.
+       아래 카드들은 "왜 그 숫자인가" 이고, 이것은 "오늘 뭘 하나" 다.
+       여기서 문장을 다시 만들지 않는다 — monitor 가 만든 것을 그대로
+       싣는다. 두 곳에서 만들면 언젠가 다르게 말한다. -->
+  <div id="pane_brief">
+  <div class="sec-wrap">
+    <div class="sec-hd">📣 오늘의 브리핑 <span class="badge">숫자 말고 판단</span></div>
+    <div class="card" id="brief"><div class="ph">state.json 을 열어 주세요</div></div>
+  </div>
+  </div>
+
+  <div id="pane_heat">
+  <div class="sec-wrap">
+    <div class="sec-hd">🔥 시장 과열 <span class="badge">표시 전용 · 배분 미반영</span></div>
+    <div class="grid-2">
+      <div class="card" id="heatkr" style="display:none"></div>
+      <div class="card" id="heatus" style="display:none"></div>
+    </div>
+  </div>
+  </div>
+
+  <div id="pane_temp">
+  <div class="sec-wrap">
+    <div class="sec-hd">🌡️ 시장 온도 <span class="badge">붕괴 3축 · 고정 눈금</span></div>
+    <div class="grid-2">
+      <div class="card" id="s1kr"><div class="ph">-</div></div>
+      <div class="card" id="s1us"><div class="ph">-</div></div>
+    </div>
+  </div>
+
+
+  </div>
+
+  <div id="pane_alloc">
+
+  <div class="sec-hd">📌 오늘의 배분 <span class="badge">이 숫자가 곧 주식 비중</span></div>
+    <div class="grid-2">
+      <div class="card" id="s3kr"><div class="ph">🇰🇷 한국 — state.json 을 열어 주세요</div></div>
+      <div class="card" id="s3us"><div class="ph">🇺🇸 미국 — state.json 을 열어 주세요</div></div>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- [v29.28] **경제 지표를 배분 아래로 내렸다.** 온도와 배분 사이에
+       끼어 있어서 배분이 네 번째 덩어리로 보였다. 사용자가 정한 순서는
+       1행 과열 · 2행 시장 온도 · 3행 자산 배분이고, 그 사이에 다른 행이
+       들어가면 셋째가 셋째로 안 보인다. 표시 전용이므로 자료 쪽이 맞다. -->
+  <div id="pane_data">
+  <div class="sec-wrap">
+    <div class="sec-hd">📝 표본 한계 <span class="badge">표시 전용 · 배분 미반영</span></div>
+    <div class="grid-2">
+      <div class="card" id="s2kr"><div class="ph">-</div></div>
+      <div class="card" id="s2us"><div class="ph">-</div></div>
+    </div>
+  </div>
+  <div class="sec-wrap">
+    <div class="sec-hd">📊 역대 위기 점수 기준표 <span class="badge">v29.15 고정 눈금 · 1995~2026</span></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hd"><h3>🇰🇷 한국</h3></div>
+        <!-- [v29.36] 정적 카드라 askLine() 을 못 부른다. 같은 문법을 손으로 쓴다. -->
+        <div class="comment">점수는 <b>그때 붕괴 조건이 얼마나 켜져 있었나</b>, 어느 축은 <b>무엇이 그 점수를 만들었나</b> 입니다.
+          <span class="r-sub">지금 쓰는 눈금으로 과거를 되짚은 것입니다. 앞으로를 맞힌 기록이 아닙니다.</span></div>
+        <div class="table-wrap"><table class="data-table">
+          <colgroup><col style="width:52%"><col style="width:16%"><col style="width:32%"></colgroup>
+          <tr><th>시점</th><th class="num">점수</th><th>어느 축</th></tr>
+          <tr><td>1996-06 IMF 1년반 전</td><td class="num c-danger">86</td><td>대외수지</td></tr>
+          <tr><td>2008-10 리먼</td><td class="num c-danger">100</td><td>미국전이</td></tr>
+          <tr><td>2020-03 코로나</td><td class="num c-danger">100</td><td>미국전이</td></tr>
+          <tr><td>2021-07 코스피 고점</td><td class="num c-warn">51</td><td>주택</td></tr>
+        </table></div>
+        <div class="receipt" style="margin-top:10px;">
+          <div class="r-formula">역대 위기 점수 = 그때 이 눈금으로 재면 몇 점이었나<br>
+            <span class="r-sub">발표지연을 반영해 그날 알 수 있었던 값으로만 쟀습니다.</span></div>
+          <div class="r-row"><span><b>표 읽는 법</b></span><b class="r-sub">그날 알 수 있었던 값</b></div>
+          <div class="r-why">그달 안에서 가장 높았던 점수입니다. 데이터 시점으로 재면 더 높게 나옵니다 —
+            경상수지는 2개월 10일, KB주택은 1개월 늦게 발표됩니다.</div>
+          <div class="r-why r-sub">2026-08-26 백테스트.py 실측 · <code>대조_화면상수.py</code> 로 재현 ·
+            1990-04 부동산 거품은 코스피 자료가 1995-01 부터라 이 엔진으로 재현할 수 없어 뺐습니다.</div>
+
+          <div class="r-row"><span><b>한국 고유 축</b></span><b class="r-sub">셋</b></div>
+          <div class="r-why">대외수지(경상수지 12개월 누적) · 환율(원달러 <b>월말</b> 기말환율 전년비) ·
+            주택(주택매매가격 전년비)</div>
+
+          <div class="r-row"><span><b>1996-06 경상수지</b></span><b class="c-danger">86</b></div>
+          <div class="r-why">12개월 누적 적자 <b>132억 달러</b> → 역사상 상위 <b>3.6%</b> → 86점.
+            IMF 보다 1년 반 앞섰습니다.</div>
+
+          <div class="r-row"><span><b>2021-07 주택</b></span><b class="c-warn">51</b></div>
+          <div class="r-why">전년비 <b>+13.93%</b> → 상위 <b>10.3%</b> → 51점. 그때 미국 축은 0 이었습니다 —
+            한국 거품을 혼자 잡았습니다.</div>
+          <div class="r-why r-sub">[v29.8] 이 두 줄은 데이터 시점 기준(144억·상위 3.1% / +14.26%·상위 9.6%)으로
+            적혀 있어 위 표와 기준이 달랐습니다. 같은 사건이 화면 두 곳에서 다르게 읽히던 문제입니다.</div>
+
+          <div class="r-row"><span><b>기각한 지표</b></span><b class="r-sub">19개 + 아홉</b></div>
+          <div class="r-why">대외채무/외환보유액(1994Q4부터라 IMF 표본 없음) · 수출 · 반도체수출 · 선행지수 ·
+            산업생산 · 콜금리 · 개인순매수 · 교역조건 · 생산자물가 — 전부 후행이거나 오탐.</div>
+          <div class="r-why r-sub">축을 늘리는 시도 19개도 가중치 스윕으로 다시 재서 전부 기각했습니다
+            (<code>검증_기각지표.py</code>). [v29.8] 재현할 수 없던 '국고채 12개월 상승' 항목은 뺐습니다.</div>
+
+          <div class="r-row"><span><b>배분 성과</b></span><b class="c-safe">10.71% / -36.2%</b></div>
+          <div class="r-why">보유 90% 는 6.17% / -58.6% · IMF 낙폭 <b>0.0%</b>, 2008 <b>-0.5%</b>.</div>
+          <div class="r-why r-sub">2026-08-27 백테스트.py 실측 — 코스피 1995~2026, 배당 미반영,
+            발표지연·거래비용 반영. 이전 화면의 10.10% / -31.7% 는 산출 스크립트가 남아 있지 않아
+            재현할 수 없었습니다.</div>
+
+          <div class="r-row"><span>이 숫자가 두 번 바뀐 이유</span><b class="r-sub">감시를 넓힐 때마다</b></div>
+          <div class="r-why">[v29.13] 10.87% / -36.2% 에서 또 바뀐 이유 — 엔진이 <b>매일 리밸런싱</b>으로
+            수익률을 계산하면서 거래비용은 배분이 바뀔 때만 물리고 있었습니다. 운영 쪽으로 맞췄습니다.</div>
+          <div class="r-why r-sub">[v29.8] 10.93% / -36.0% 에서 바뀐 이유 — 눈금표에도 산출 스크립트가
+            없었습니다. 재산출하니 원달러 표본 수가 다르고(533 vs 547) 최댓값이 실측값이 아니었습니다.
+            <b>나빠지는데도 바꾼 이유는, 좋은 쪽을 고르면 규칙을 결과에 맞추는 것이기 때문입니다.</b></div>
+        </div>
+      </div>
+      <!-- [v29.30] **`</div>` 가 하나 많아 grid-2 가 여기서 닫히고 있었다.**
+           그래서 미국 카드가 격자 밖으로 빠져 한국 아래에 전체 폭으로
+           떨어졌다. 다른 섹션은 전부 왼쪽 한국 · 오른쪽 미국인데 이 섹션만
+           달랐던 이유다. 칸 너비(colgroup)와는 무관한 구조 문제였다. -->
+      <div class="card">
+        <div class="card-hd"><h3>🇺🇸 미국</h3></div>
+        <div class="comment">점수는 <b>그때 붕괴 조건이 얼마나 켜져 있었나</b>, 그때 S&amp;P 낙폭은 <b>실제로 얼마나 떨어져 있었나</b> 입니다.
+          <span class="r-sub">지금 쓰는 눈금으로 과거를 되짚은 것입니다. 앞으로를 맞힌 기록이 아닙니다.</span></div>
+        <div class="table-wrap"><table class="data-table">
+          <colgroup><col style="width:52%"><col style="width:16%"><col style="width:32%"></colgroup>
+          <tr><th>시점</th><th class="num">점수</th><th class="num">그때 S&amp;P 낙폭</th></tr>
+          <tr><td>2007-10 리먼 직전(고점)</td><td class="num c-danger">94</td><td class="num">-4.1%</td></tr>
+          <tr><td>2008-10 리먼 절정</td><td class="num c-danger">100</td><td class="num">-38.1%</td></tr>
+          <tr><td>2009-03 리먼 바닥</td><td class="num c-danger">56</td><td class="num">-56.3%</td></tr>
+          <tr><td colspan="3" class="r-sub">↑ 바닥에서도 점수가 높았습니다. 이 눈금은 위험의 크기를 재는 것이지 바닥을 맞히는 도구가 아닙니다.</td></tr>
+          <tr><td>2020-03 코로나 바닥</td><td class="num c-danger">100</td><td class="num">-23.7%</td></tr>
+          <tr><td>2021-12 긴축 직전</td><td class="num c-warn">43</td><td class="num">-0.6%</td></tr>
+          <tr><td>2022-06 긴축 중</td><td class="num c-danger">65</td><td class="num">-21.1%</td></tr>
+          <tr><td>2015-09 중국쇼크</td><td class="num c-safe">0</td><td class="num">-9.9%</td></tr>
+        </table></div>
+        <div class="receipt" style="margin-top:10px;">
+          <div class="r-formula">역대 위기 점수 = 그때 이 눈금으로 재면 몇 점이었나<br>
+            <span class="r-sub">발표지연을 반영해 그날 알 수 있었던 값으로만 쟀습니다.</span></div>
+          <div class="r-row"><span><b>표 읽는 법</b></span><b class="r-sub">그날 알 수 있었던 값</b></div>
+          <div class="r-why">그달 최고 점수입니다. CPI 는 1개월 13일, NFCI 는 8일 늦게 발표됩니다.</div>
+          <div class="r-why r-sub"><code>대조_화면상수.py</code> 로 재현됩니다.</div>
+
+          <div class="r-row"><span><b>마디별 빈도</b></span><b class="r-sub">SPY 1997~2026</b></div>
+          <div class="r-why">20점↑ 21% · 40점↑ 16% · 60점↑ 10% · 80점↑ 5%</div>
+          <div class="r-why r-sub">리먼 100 &gt; 긴축 65 &gt; 평온 0. 눈금이 위기 크기를 나타냅니다.</div>
+
+          <div class="r-row"><span><b>배분 성과</b></span><b class="c-safe">8.63% / -17.4%</b></div>
+          <div class="r-why">보유 90% 는 9.67% / -51.6%.</div>
+          <div class="r-why r-sub">2026-08-27 백테스트.py 실측 — SPY 1997~2026(자금시장 축이 1997년 시작).</div>
+
+          <div class="r-row"><span><b>2000 닷컴</b></span><b class="c-danger">못 잡았다</b></div>
+          <div class="r-why">운영 눈금에서 그달 최고가 <b>7.5점</b>(자금시장 8)이라 배분은 90% 그대로였습니다.
+            점수만 쓴 전략의 2000년 낙폭은 <b>-47.3%</b> 로 보유90(-44.2%)보다 <b>3.1%p 나빴다</b> —
+            못 잡은 정도가 아니라 역효과였습니다.</div>
+          <div class="r-why r-sub">미국 3축은 전부 스트레스가 실현된 <b>뒤</b>를 재고, 선행하는 밸류에이션은
+            배분 밖에 있습니다. [v29.8] 이 문장은 '세 축 모두 0점'이라고 적혀 있었습니다 —
+            확장창 값을 운영 눈금 자리에 옮겨 적은 것이었고 역효과라는 사실도 빠져 있었습니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-wrap">
+    <div class="sec-hd">📚 수집한 원자료 전부 <span class="badge">배분 계산에 사용하지 않음 — 표 안에 표시</span> <span class="badge" id="tableTs">-</span></div>
+      <!-- [v29.15] 이 표는 TD 14종목만 보여줬다. 그런데 monitor 가 받는 것은
+           33개이고, **정작 배분을 정하는 값(CPI·NFCI·CP스프레드·경상수지·
+           환율·주택)이 하나도 없었다.** 계산 근거를 투명하게 보려고 만든
+           표인데 근거가 빠져 있었다. 받은 것을 전부 싣고, 배분에 쓰는지를
+           행마다 표시한다. 안 쓰는 것도 숨기지 않는다. -->
+      <div class="r-note r-sub">monitor.py 가 이번 실행에서 받은 원자료를 전부 싣습니다.
+        <b class="c-safe">축</b> 표시가 붙은 것만 배분을 정합니다. 나머지는 표시용이거나
+        검증에서 기각된 지표입니다. 수집에 실패한 것도 그대로 보입니다.</div>
+      <!-- [v29.30] **세 카드로 나눴다. 사용자가 고른 모양이다.**
+           v29.29 에서 표를 둘로 갈랐는데 섹션에 격자가 없어 표가 화면 폭을
+           혼자 쓰면서 칸이 수평으로 늘어졌다. 다른 섹션은 전부 카드 안에
+           들어 있다. 여기도 카드로 감싸 폭과 여백을 같게 만든다.
+           시세 · 미국 FRED · 한국 ECOS 를 각각 한 장씩 위에서 아래로 둔다 —
+           칸 수가 달라도 카드 경계가 갈라 줘서 섞여 보이지 않는다. -->
+    <div class="card">
+      <div class="card-hd"><h3>시세 <span class="r-sub">TwelveData ·
+        <span id="cntTD">-</span></span></h3></div>
+      <div class="comment">쓰임은 <b>이 값이 배분을 정하나</b>, 나머지 칸은 <b>지금 시장이 어떤 모양인가</b> 입니다.
+        <span class="r-sub">RSI · 수익률Z · 변동성Z 는 점수에도 배분에도 들어가지 않습니다.</span></div>
+      <div class="table-wrap"><table class="data-table">
+        <colgroup><col style="width:11%"><col style="width:15%"><col style="width:17%">
+          <col style="width:11%"><col style="width:7%"><col style="width:10%">
+          <col style="width:10%"><col style="width:9%"><col style="width:10%"></colgroup>
+        <tr><th>티커</th><th>설명</th><th>쓰임</th><th class="num">현재가</th><th class="num">RSI</th><th class="num">수익률Z(5D)</th><th class="num">변동성(Z)</th><th class="num">고점대비</th><th>상태</th></tr>
+        <tbody id="tableBody"><tr><td colspan="9" class="r-sub">state.json 을 열면 표시됩니다</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h3>🇺🇸 미국 원자료 <span class="r-sub">FRED ·
+        <span id="cntUS">-</span></span></h3></div>
+      <div class="comment">쓰임은 <b>이 값이 배분을 정하나</b>, 기준 시점은 <b>언제 잰 숫자인가</b> 입니다.
+        <span class="r-sub">현재값은 그 계열의 최신 관측치이고, 기준 시점은 그 값이 가리키는 날짜입니다 — 받은 날이 아닙니다.</span></div>
+      <div class="table-wrap"><table class="data-table">
+        <colgroup><col style="width:20%"><col style="width:26%"><col style="width:22%">
+          <col style="width:16%"><col style="width:16%"></colgroup>
+        <tr><th>코드</th><th>설명</th><th>쓰임</th><th class="num">현재값</th><th class="num">기준 시점</th></tr>
+        <tbody id="tableBodyUS"><tr><td colspan="5" class="r-sub">state.json 을 열면 표시됩니다</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><h3>🇰🇷 한국 원자료 <span class="r-sub">한국은행 ECOS ·
+        <span id="cntKR">-</span></span></h3></div>
+      <div class="comment">쓰임은 <b>이 값이 배분을 정하나</b>, 기준 시점은 <b>언제 잰 숫자인가</b> 입니다.
+        <span class="r-sub">현재값은 그 계열의 최신 관측치이고, 기준 시점은 그 값이 가리키는 날짜입니다 — 받은 날이 아닙니다.</span></div>
+      <div class="table-wrap"><table class="data-table">
+        <colgroup><col style="width:20%"><col style="width:26%"><col style="width:22%">
+          <col style="width:16%"><col style="width:16%"></colgroup>
+        <tr><th>코드</th><th>설명</th><th>쓰임</th><th class="num">현재값</th><th class="num">기준 시점</th></tr>
+        <tbody id="tableBodyKR"><tr><td colspan="5" class="r-sub">state.json 을 열면 표시됩니다</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="r-note">
+      이름을 누르면 원출처로 이동합니다 — 시세는 야후 파이낸스, FRED 는 시리즈 페이지, ECOS 는 한국은행 경제통계시스템입니다. ECOS 는 통계표코드·항목코드를 함께 적어 두었습니다.
+      <b class="c-warn">이 표는 배분 계산에 전혀 쓰이지 않습니다.</b>
+      RSI·수익률Z·변동성Z는 시장 분위기를 눈으로 보기 위한 것이고, 점수에도 배분에도 들어가지 않습니다.
+      여기 숫자를 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다.
+      <span class="c-warn">[v29.8] '신호 발생 후 60일 초과수익률 5일z +1.33%p, VIX +3.77%p' 를 뺐습니다.
+      산출 스크립트가 없어 재현할 수 없는 숫자였습니다. 재현할 수 없는 근거는 근거가 아닙니다.</span>
+    </div>
+  </div>
+
+  <div class="sec-wrap">
+    <div class="sec-hd">⚙️ 설정</div>
+    <div class="card">
+      <div class="comment">상태 파일 URL은 <b>어디서 state.json 을 읽어올까</b> 입니다.
+        <span class="r-sub">비워 두는 것이 기본입니다 — <b>monitor.py 를 딸깍하면</b> 이 화면이
+        저절로 열리고 같은 폴더의 state.json 을 읽습니다. 깃허브로 자동 실행할 때만 주소를 넣습니다.</span></div>
+      <div class="r-note" style="font-size:12px;">
+        <b style="color:var(--txt);">깃허브 없이 쓰는 법.</b>
+        <code>monitor.py</code> 를 더블클릭하면 같은 폴더에 <code>state.json</code> 이 생깁니다.
+        위쪽 &lsquo;state.json 열기&rsquo; 버튼으로 그 파일을 여세요.
+        메일 키가 없으면 메일만 건너뛰고 파일은 정상으로 만들어집니다.
+        한 번 불러온 값은 저장되어 다음에 열 때 바로 보입니다.
+      </div>
+      <div class="api-grid">
+        <div><div class="api-label">상태 파일 URL (자동화할 때만) <span class="key-st" id="stateSt">없음</span></div>
+          <input class="api-input" id="stateUrl" type="text"
+                 placeholder="https://raw.githubusercontent.com/사용자/저장소/main/state.json"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn" onclick="saveKeys()">저장</button>
+        <button class="btn" onclick="clearKeys()">초기화</button>
+      </div>
+      <div class="r-note">
+        점수도 지표도 monitor.py 가 만듭니다. 이 화면은 계산도 수집도 하지 않습니다.
+        같은 일을 두 곳에서 하면 값이 갈리고, API 제한 때문에 시간도 두 배로 듭니다.
+        그래서 API 키가 필요 없습니다.
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <div class="disclaimer">
+    이 화면의 숫자는 투자 판단의 근거가 아니라 시장 상태 표시입니다.
+    실시간으로 검증된 조기 포착은 2021년 인플레 한 건이고,
+    2020 코로나는 어떤 지표로도 사전에 잡히지 않았습니다.
+    배분 결정은 monitor.py 가 하며 이 화면은 그 결과를 보여줄 뿐입니다.
+  </div>
+</div>
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   시장 분석 대시보드 v29.0 — 로직
+
+   점수는 여기서 계산하지 않는다. monitor.py 가 계산해 저장소에 남긴
+   state.json 을 읽어 표시만 한다. 같은 계산을 두 곳에 두면 갈린다.
+   실제로 v29 이식 때 한국 점수가 21.8 대 20.1로 갈렸다
+   (EC/FR 배열 순서 규약 차이 + 발표 시차 이중 반영).
+
+   [v29.1] 가격 수집도 걷어냈다. monitor.py 가 이미 14종목을 받으므로
+   그 결과를 state.json 에 실어 보낸다. 대시보드가 또 받으면 무료 분당 8회
+   제한 탓에 3분 넘게 걸리고, 같은 데이터를 두 번 받는 셈이며, 값이 갈릴
+   여지도 생긴다. 이제 이 화면은 계산도 수집도 하지 않는다.
+
+   v28 이전과 달라진 것:
+     - 붕괴 점수 = 인플레·금융환경·자금시장 세 축의 최댓값 (미국)
+                   한국은 대외수지·환율·주택 + 미국전이 네 축의 최댓값 (v29.2/29.3)
+     - 5일 z-score, VIX, 실현변동성은 점수에서 제거 (검증 결과 역효과)
+     - 밸류 점수 = 밸류에이션. 배분에 반영하지 않는다
+     - 배분을 정하는 숫자 = 붕괴 점수 하나. 거품·경기체력·선행경보는 표시만
+       [v29.12] 화면이 '종합 점수'라고 불렀는데 실제로는 score = crash 다.
+       '종합'이라고 하면 거품 100 과 붕괴 0 을 어떤 식으로 섞었다고 읽힌다.
+   ═══════════════════════════════════════════════════════════════ */
+
+// [v29.4] 외부 프록시 상수 두 개를 지웠다. v29.1 에서 수집을 걷어낸 뒤로 참조되지 않는 사문이었다.
+const VERSION      = 'v29.15';   // state.json 의 version 과 대조해 구버전 실행을 잡는다
+
+
+let STATE = null;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function safeTimeout(ms){ try{ return AbortSignal.timeout(ms);}catch(e){ return undefined; } }
+/* [v29.39] **저장소가 막혀 있어도 화면은 떠야 한다.**
+   `localStorage` 는 읽기만 해도 예외를 던지는 자리가 있다 —
+   시크릿 창, 사이트 데이터 차단, `file://` 의 일부 환경. 전에는 그
+   예외가 `boot()` 을 통째로 죽여 **빈 화면**이 떴다. 점수를 못 읽는 것과
+   화면이 아예 안 뜨는 것은 다르다. 캐시는 편의일 뿐이므로 삼킨다. */
+const getKey = id => {
+  try{ return (localStorage.getItem(id) || '').trim(); }
+  catch(e){ return ''; }
+};
+const putKey = (id, v) => {
+  try{ if(v) localStorage.setItem(id, v); else localStorage.removeItem(id); }
+  catch(e){}
+};
+const today = () => new Date().toLocaleDateString('sv-SE', {timeZone:'Asia/Seoul'});
+
+/* ── 수집 ───────────────────────────────────────────────────── */
+
+/* ── 통계 (monitor.py calc_stats 와 동일) ──────────────────── */
+
+/* ── 추세필터 (monitor.py trend_filter 와 동일) ────────────── */
+
+/* ── 상태 파일 = 점수의 단일 출처 ─────────────────────────────
+   점수는 monitor.py 가 계산해 저장소에 state.json 으로 남긴다.
+   대시보드는 그걸 읽어 표시만 한다. 계산을 두 곳에 두면 갈린다.
+   실제로 v29 이식 때 한국 점수가 21.8 대 20.1로 갈렸다.
+
+   설정에 상태 파일 URL을 넣으면 된다. 예:
+     https://raw.githubusercontent.com/사용자/저장소/main/state.json
+   ------------------------------------------------------------ */
+const STATE_CACHE = 'mm_state_v29';
+
+function validState(j){
+  if(!j || j._source !== 'market-monitor') throw new Error('형식이 다릅니다');
+  return j;
+}
+
+// URL에서 받기 — GitHub Actions로 자동화했을 때 쓴다.
+async function fetchStateURL(){
+  const url = getKey('stateUrl');
+  if(!url) throw new Error('상태 파일 URL이 설정되지 않았습니다');
+  const r = await fetch(url + (url.includes('?')?'&':'?') + '_=' + Date.now(), {signal:safeTimeout(30000)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return validState(await r.json());
+}
+
+/* [v29.39] **같은 폴더의 state.json 을 그냥 읽는다.**
+   `monitor.py` 가 끝나면서 127.0.0.1 에 이 화면을 띄우고 브라우저를 연다.
+   그때는 http 라서 옆에 있는 state.json 을 바로 읽을 수 있다 — 사람이
+   [state.json 열기] 로 고르던 단계가 사라진다.
+
+   **`file://` 로 열었을 때는 부르지 않는다.** 브라우저가 같은 폴더의
+   파일조차 다른 출처로 보고 막기 때문에(CORS) 반드시 실패하고, 그
+   실패를 '점수가 없다' 로 읽으면 사람이 엉뚱한 데를 고치게 된다.
+   그래서 http(s) 일 때만 시도하고, 아니면 아예 건너뛴다. */
+async function fetchStateNear(){
+  const r = await fetch('state.json?_=' + Date.now(), {signal:safeTimeout(30000)});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return validState(await r.json());
+}
+
+const nearOK = () => location.protocol === 'http:' || location.protocol === 'https:';
+
+// 파일로 받기 — 깃허브 없이 쓸 때. monitor.py 를 로컬에서 돌리면
+// 같은 폴더에 state.json 이 생긴다. 그 파일을 여기서 열면 된다.
+// 브라우저는 사용자가 직접 고른 파일은 읽을 수 있어 file:// 로 열어도 된다.
+function readStateFile(f, done){
+  // [v29.15] 버튼과 드래그앤드롭이 **같은 경로**를 쓰게 한다.
+  //   경로가 둘이면 한쪽만 고치게 되고, 이 프로젝트가 반복해 밟은 함정이다.
+  if(!f) return;
+  if(!/\.json$/i.test(f.name)){
+    alert('state.json 을 넣어 주세요. 받은 파일: ' + f.name);
+    if(done) done(); return;
+  }
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      STATE = validState(JSON.parse(rd.result));
+      try{ localStorage.setItem(STATE_CACHE, rd.result); }catch(e){}
+      renderState();
+    }catch(e){ alert('파일을 읽지 못했습니다: '+e.message); }
+    if(done) done();
+  };
+  rd.onerror = () => {
+    alert('파일을 읽지 못했습니다.');
+    if(done) done();
+  };
+  rd.readAsText(f);
+}
+
+function loadStateFile(ev){
+  const f = ev.target.files && ev.target.files[0];
+  readStateFile(f, () => { ev.target.value=''; });
+}
+
+// 드래그앤드롭 — 화면 아무 데나 state.json 을 떨어뜨리면 열린다.
+//   브라우저 기본 동작(파일을 그냥 열어버리는 것)을 막지 않으면
+//   대시보드가 사라지고 JSON 원문이 뜬다. 그래서 네 이벤트를 다 막는다.
+function initDrop(){
+  const box = document.getElementById('dropHint');
+  let depth = 0;
+  const show = (on) => { if(box) box.style.display = on ? 'flex' : 'none'; };
+  for(const ev of ['dragenter','dragover','dragleave','drop']){
+    document.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+  }
+  document.addEventListener('dragenter', () => { depth++; show(true); });
+  document.addEventListener('dragleave', () => { depth--; if(depth<=0){ depth=0; show(false); } });
+  document.addEventListener('drop', e => {
+    depth = 0; show(false);
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    readStateFile(f);
+  });
+}
+
+// 마지막으로 불러온 상태 — 다시 열었을 때 바로 보이게 한다.
+function cachedState(){
+  try{ const t=localStorage.getItem(STATE_CACHE); return t?validState(JSON.parse(t)):null; }
+  catch(e){ return null; }
+}
+
+// 상태 파일의 추세필터 판정은 모니터가 돈 시점의 것이다.
+// 장중에 200일선을 깨면 화면과 실제가 달라지므로 지금 가격으로 다시 본다.
+// 이건 경고용이고, 배분 결정은 바꾸지 않는다. 결정은 monitor.py 만 한다.
+
+/* ── 렌더링 (v27 화면 구성 유지) ─────────────────────────────── */
+// 축별 원값 표기. 값이 없는 축(미국전이)이 있으므로 전부 null을 확인한다.
+const AXIS_FMT = {
+  '대외수지': v => (Number(v)>=0?'적자 ':'흑자 ') + Math.abs(Number(v)).toLocaleString(undefined,{maximumFractionDigits:0}) + '백만$',
+  '주택':    v => (v>=0?'+':'') + Number(v).toFixed(2) + '%',
+  '환율':    v => (v>=0?'+':'') + Number(v).toFixed(2) + '%',
+  '인플레':  v => Number(v).toFixed(2) + '%',
+  '금융환경': v => (v>=0?'+':'') + Number(v).toFixed(3),
+  '자금시장': v => (v>=0?'+':'') + Number(v).toFixed(3) + '%p',
+};
+const AXIS_LABEL = {'인플레':'CPI 전년비', '금융환경':'NFCI 52주변화', '자금시장':'CP-국채',
+                    '대외수지':'경상수지 12개월 누적', '환율':'원달러 월말 기말환율 전년비',
+                    '주택':'주택매매가격 전년비'};
+const AXIS_N_UNIT = {'인플레':'개월','금융환경':'주','자금시장':'일',
+                     '대외수지':'개월','환율':'개월','주택':'개월'};
+// 값이 없으면 null을 돌려준다. '-'를 돌려주면 "-(80%)부터 점수" 같은 문구가 나온다.
+const fmtUnit = (nm, v) => (v==null || isNaN(v) ? null
+  : (AXIS_FMT[nm] ? AXIS_FMT[nm](v) : String(v)));
+const AXIS_UNIT = {
+  '대외수지': v => '경상수지 12개월 누적 ' + AXIS_FMT['대외수지'](v),
+  '주택':    v => '주택매매가격 전년비 ' + AXIS_FMT['주택'](v),
+  '환율':    v => '원달러 월말 기말환율 전년비 ' + AXIS_FMT['환율'](v),
+  '인플레':  v => 'CPI 전년비 ' + AXIS_FMT['인플레'](v),
+  '금융환경': v => 'NFCI 52주변화 ' + AXIS_FMT['금융환경'](v),
+  '자금시장': v => 'CP-국채 ' + AXIS_FMT['자금시장'](v),
+};
+// 주택 눈금표 보간. 0점일 때 '상위 몇 %'를 보여주려고 쓴다.
+const HOUSE_TAB = [[50,2.0821],[60,3.0646],[70,4.6223],[80,8.2783],[85,11.1575],
+                   [90,14.0898],[95,16.4104],[97,17.1363],[99,19.7429],[100,21.9355]];
+function _pctOf(v){
+  const x=Number(v);
+  if(x <= HOUSE_TAB[0][1]) return HOUSE_TAB[0][0];
+  for(let i=1;i<HOUSE_TAB.length;i++){
+    if(x <= HOUSE_TAB[i][1]){
+      const [pa,va]=HOUSE_TAB[i-1], [pb,vb]=HOUSE_TAB[i];
+      return vb===va ? pb : pa + (x-va)/(vb-va)*(pb-pa);
+    }
+  }
+  return 100;
+}
+/* [v29.36] **묻는 문장을 한 문법으로 통일했다.**
+   과열 카드가 이미 쓰던 형태다 —
+   `A는 <b>무엇을 묻나</b>, B는 <b>무엇을 묻나</b> 입니다.`
+   점수 칸 바로 아래에, 그 칸이 **무엇을 묻는 숫자인가**를 한 줄로 놓는다.
+
+   왜 전부에 붙이나: 카드마다 첫 줄의 성격이 달랐다. 과열은 '무엇을 묻나',
+   온도는 '[붕괴 신호 없음] 0점', 배분은 monitor 의 판정 문장, 기준표·원자료는
+   아무것도 없었다. 그래서 같은 화면인데 카드를 옮길 때마다 읽는 법을 새로
+   배워야 했다. 숫자를 지운 것이 아니라 **그 숫자가 답하는 질문을 앞에 놓은 것**이다.
+
+   조사(은/는)는 받침으로 고른다. v29.35 까지 화면에 '가격 선행는' 이라고
+   찍혀 있었다 — 손으로 쓴 문장이라 그렇다. 손으로 쓰면 또 틀린다. */
+function _eun(w){
+  w = String(w);
+  const c = w.charCodeAt(w.length-1);
+  const j = (c>=0xAC00 && c<=0xD7A3) ? (c-0xAC00)%28 : -1;
+  return w + (j>0 ? '은' : '는');
+}
+// 인자는 [이름, 무엇을 묻나] 짝이다. 짝 하나여도 같은 문법으로 나온다.
+function askLine(){
+  return Array.prototype.slice.call(arguments)
+    .map(p => `${_eun(p[0])} <b>${p[1]}</b>`).join(', ') + ' 입니다.';
+}
+
+const cCls = s => s>=60?'c-danger': s>=40?'c-warn':'c-safe';
+const bCls = s => s>=60?'bg-danger': s>=40?'bg-warn':'bg-safe';
+
+/* 브리핑 — monitor 가 만든 문장을 그대로 싣는다 */
+//  **굵게 표시는 `**` 로 온다.** 정규식을 쓰지 않는다 — monitor.py 쪽이
+//  같은 이유로 `split('**')` 을 쓴다(그쪽은 `re` 를 안 들인다). 두 곳이
+//  같은 방식이어야 "메일에서는 굵은데 화면에서는 안 굵다" 가 안 생긴다.
+function briefBold(t){
+  return String(t).split('**')
+    .map((x,i)=> i%2 ? `<b>${esc(x)}</b>` : esc(x)).join('');
+}
+
+function renderBrief(){
+  const el = document.getElementById('brief');
+  if(!el) return;
+  const br = (STATE && STATE.briefing) || null;
+  if(!br || !br.head){
+    //  **없는 것을 비워 두지 않는다.** 빈 카드는 "오늘 할 일 없음" 처럼
+    //  보인다. 왜 없는지를 적는다.
+    el.innerHTML = '<div class="ph">브리핑이 없습니다 — 옛 monitor.py 로 '
+                 + '만든 state.json 입니다. 1번(아침 확인)을 다시 돌리면 '
+                 + '생깁니다.</div>';
+    return;
+  }
+  let h = '<div class="card-hd"><h3>오늘 무엇을 하나</h3></div>';
+  h += `<div class="brief-head">${briefBold(br.head)}</div>`;
+  (br.sections||[]).forEach(sec=>{
+    const [title, lines] = sec;
+    h += `<div class="r-row" style="font-weight:700;">${esc(title)}</div>`;
+    (lines||[]).forEach(l=>{
+      //  monitor 는 들여쓴 줄로 '곁가지' 를 표시한다. 그 뜻을 살린다.
+      const sub = /^\s{2,}/.test(l);
+      h += `<div class="r-why${sub?' r-sub':''}">${briefBold(l.trim())}</div>`;
+    });
+  });
+  h += '<div class="r-why r-sub">이 문장은 monitor.py 가 만든 것을 그대로 '
+     + '옮긴 것입니다. 화면이 따로 계산하지 않습니다.</div>';
+  el.innerHTML = h;
+}
+
+/* 섹션 1 — 시장 온도 (붕괴 / 거품) */
+function renderS1Card(region){
+  const mk = (STATE.markets||{})[region];
+  const el = document.getElementById(region==='US'?'s1us':'s1kr');
+  if(!mk){ el.innerHTML = '<div class="ph">데이터 없음</div>'; return; }
+  const flag = region==='US'?'🇺🇸':'🇰🇷';
+  const lbl  = region==='US'?'미국 시장 온도':'한국 시장 온도';
+  const cs = Math.round(mk.crash), bs = Math.round(mk.bubble);
+
+  const top = (mk.axes||[]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
+  const cMain = top.length ? ` — ${top.join(', ')}` : '';
+  let comment;
+  // [v29.6] 60 을 임계로 쓰던 표현을 걷어냈다. monitor.py score_band() 와
+  //   같은 이름·같은 경계(20/40/60/80)를 쓴다. 경계는 배분 곡선의 마디다.
+  //   어느 한 지점이 임계인 것이 아니라 눈금을 읽기 쉽게 끊은 것이다.
+  // [v29.9] 라벨을 시장 상태가 아니라 축의 상태로 바꿨다. monitor.py
+  //   score_band() 와 같은 이름을 쓴다. 0점을 '평온'이라 부르면
+  //   '지금 정의한 축이 안 켜졌다'가 '시장이 안전하다'로 읽힌다.
+  //   2000 닷컴에 세 축의 그달 최고는 7.5점이었고 그 뒤 -43% 였다.
+  const _bn = cs>=80?['역사적 고위험','c-danger']: cs>=60?['붕괴 위험 높음','c-danger']
+            : cs>=40?['붕괴 위험 관찰','c-warn'] : cs>=20?['붕괴 위험 낮음','c-warn']
+            : ['붕괴 신호 없음','c-safe'];
+  // [v29.36] 묻는 문장이 먼저다. 등급표는 그 다음이다.
+  comment = askLine(['밸류 점수', '지금 주가가 역사상 어디쯤인가'],
+                    ['붕괴 점수', '무너질 조건이 켜졌나'])
+          + `<br><strong class="${_bn[1]}">[${_bn[0]}]</strong> ${cs}점${cMain}.`;
+  if(cs===0) comment += ` <span class="r-sub">지금 정의한 붕괴 축에서 상위 20% 조건이 발생하지 않았다는 뜻입니다. 시장이 평온하다는 뜻이 아닙니다.</span>`;
+  if(bs>=40) comment += region==='US'
+      ? ` 밸류에이션은 상위 구간입니다(배분 미반영).`
+      : ` 실질주가 레벨이 역사상 상위입니다(이익 분모 없음 · 배분 미반영).`;
+
+  el.innerHTML = `
+<div class="card-hd"><h3>${flag} ${lbl}</h3></div>
+<div class="score-row">
+  <div class="score-box">
+    <div class="score-label">밸류 점수</div>
+    <!-- [v29.15] 크기는 원래대로 둔다. 밸류는 밸류 점수로 보는 것이
+         이 자리의 목적이다. 대신 **그 점수가 뭘 뜻하는지 한 줄** 붙인다.
+         '100' 만으로는 과열 정도를 알 수 없다 — 순위는 1등이라는 것만
+         말하지 2등과 얼마나 차이 나는지는 말하지 않는다. -->
+    <div class="score-val ${cCls(bs)}">${bs}</div>
+    <div class="bar-bg"><div class="bar-fill ${bCls(bs)}" style="width:${bs}%"></div></div>
+    <div class="role-tag role-off">참고용 · 배분 미반영</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">붕괴 점수</div>
+    <div class="score-val ${cCls(cs)}">${cs}</div>
+    <div class="bar-bg"><div class="bar-fill ${bCls(cs)}" style="width:${cs}%"></div></div>
+    <div class="role-tag role-on">배분을 정하는 숫자</div>
+  </div>
+</div>
+<div class="comment">${comment}</div>
+<div class="tab-wrap">
+  <div class="tabs">
+    <div class="tab-btn active" onclick="swTab('${region}','bubble',this)">밸류 근거</div>
+    <div class="tab-btn" onclick="swTab('${region}','crash',this)">붕괴 근거</div>
+  </div>
+  <div id="receipt_${region}">${mkReceipt(region,'bubble')}</div>
+</div>`;
+}
+
+/* 섹션 1-B — 과열. **배분에 안 닿는다.**
+   [v29.17] 왜 두 축인가 — 하나로 합치면 닷컴 61 · 리먼직전 53 으로
+   역사상 최악의 두 과열이 중간값이 되고 서로 구별도 안 됐다. 성격이 다른
+   둘을 평균 내면 양쪽 다 중간으로 간다. 나누면 닷컴 99/36,
+   2007-02 신용최저 27/73 으로 모양이 갈린다.
+
+   markets 밖(STATE.heat)에 싣는 것도 의도다. markets 안에 넣으면 배분
+   필드와 나란히 놓여 같은 성격으로 읽힌다. 11-5절(3) 이 그 사고였다.
+
+   **행동 문구를 붙이지 않는다.** 숫자와 근거만 놓는다.
+
+   [v29.20] 한국판이 생겼다(STATE.heat_kr). 짝은 다르다 — 코스피−구리,
+   코스피−수출, 코스피−금, 신용 뒤집기. 미국 P2(S&P÷기업이익)에 해당하는
+   짝이 한국에는 없다(이익 장기 계열이 없다. 인수인계 11-C).
+
+   **한국 카드에는 주의 문구를 함께 띄운다.** 표본을 반으로 가르면 두
+   축이 서로 다른 반쪽에서만 작동하고 가격 선행은 후반에 부호가 뒤집힌다.
+   미리 정한 기준은 넘었지만 그 사실을 숨기면 안 된다(인수인계 11-F).
+
+   자료가 없으면 **빈 카드로 그 사실을 드러낸다** — 안 그리면
+   '한국은 과열이 아니다' 로 읽힌다. 없는 것과 0 은 다르다. */
+function renderHeat(){
+  renderHeatCard('KR');
+  renderHeatCard('US');
+}
+
+/* [v29.31] 과열 두 축의 **이름을 바꿨다** — 실물 괴리 → 가격 선행,
+   위험 방심 → 안전자산 외면. 뜻은 그대로고 부르는 말만 바뀌었다.
+
+   **옛 state.json 도 그려야 한다.** 이름은 monitor.py 가 state 에 적어
+   보내는 값이라, 화면만 새것으로 바꾸면 monitor 를 한 번 돌리기 전까지
+   카드가 빈다. 이 프로젝트가 반복해서 잡아 온 자리다 — 기록은 되는데
+   사람이 못 보는 상태. 옛 이름을 새 이름으로 읽어 준다. */
+const HEAT_ALIAS = {'실물 괴리': '가격 선행', '위험 방심': '안전자산 외면'};
+//  [v29.35] **축 아이콘을 없앴다.** 아이콘은 섹션 대제목에만 둔다.
+//    카드·점수·탭에 아이콘이 섞이면 무엇이 큰 제목인지 눈이 헷갈린다.
+
+// 축마다 **무엇을 묻는 숫자인가**. 카드와 근거 탭이 같은 문장을 쓴다.
+const HEAT_ASK = {'가격 선행': '주가가 실물보다 앞서갔나',
+                  '안전자산 외면': '아무도 안 무서워하나'};
+
+function heatName(n){ return HEAT_ALIAS[n] || n; }
+
+function heatAlias(h){
+  if(!h) return h;
+  const out = Object.assign({}, h);
+  out.axes  = (h.axes ||[]).map(a=>Object.assign({}, a, {name: heatName(a.name)}));
+  out.items = (h.items||[]).map(i=>Object.assign({}, i, {axis: heatName(i.axis)}));
+  return out;
+}
+
+function renderHeatCard(region){
+  const el = document.getElementById(region==='US'?'heatus':'heatkr');
+  if(!el) return;
+  const flag = region==='US'?'🇺🇸':'🇰🇷';
+  const h = heatAlias(region==='US' ? STATE.heat : STATE.heat_kr);
+  if(!h || !(h.axes||[]).length){
+    // **없는 것과 0 은 다르다.** 숨기지 않고 왜 비었는지를 적는다.
+    el.style.display='';
+    el.innerHTML = `
+<div class="card-hd"><h3>${flag} ${region==='US'?'미국':'한국'} 시장 과열</h3></div>
+<div class="comment c-warn">이번 실행에서 못 냈습니다.
+<span class="r-sub">이 칸이 비어 있는 것은 '과열이 아니다' 가 아니라 '재지 못했다' 는 뜻입니다. 배분에는 영향이 없습니다.</span></div>`;
+    return;
+  }
+  el.style.display='';
+  const boxes = h.axes.map(a=>{
+    const v = (a.score===null||a.score===undefined) ? null : Math.round(a.score);
+    // 결측을 숨기지 않는다. 짝 수를 항상 함께 찍는다.
+    //   낮은 짝이 빠지면 남은 평균이 올라간다. 경기체력을 죽인 구조와
+    //   같으므로 몇 개로 계산했는지가 점수 옆에 있어야 한다.
+    const miss = a.used < a.total
+      ? `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝 — 빠짐: ${(a.missing||[]).join(', ')}</div>`
+      : `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝</div>`;
+    return `
+  <div class="score-box">
+    <div class="score-label">${a.name}</div>
+    <div class="score-val ${v===null?'':cCls(v)}">${v===null?'—':v}</div>
+    <div class="bar-bg"><div class="bar-fill ${v===null?'':bCls(v)}" style="width:${v===null?0:v}%"></div></div>
+    <div class="role-tag role-off">${h.role||'참고용 · 배분 미반영'}</div>
+    ${miss}
+  </div>`;
+  }).join('');
+  const fail = (h.fetch_failed||[]).length
+    ? `<div class="comment c-warn">수집 실패: ${h.fetch_failed.join(', ')} — 과열만 비고 배분은 영향 없습니다.</div>` : '';
+  const body = region==='US'
+    ? `미국 짝은 <b>S&amp;P÷기업이익</b>과 <b>나스닥−금</b> 둘뿐이고 <b>축마다 한 짝씩</b>입니다.
+       평균이 아니라 그 짝 자체입니다 — 나스닥−구리 · VIX 뒤집기 · Baa 뒤집기 셋은
+       <b>과열이 높을 때 이후 1년이 오히려 좋아서</b> 뺐습니다(v29.21).`
+    : `한국 짝은 코스피−구리 · 코스피−수출 · 코스피−금 · 신용 뒤집기 입니다.
+       미국의 S&amp;P÷기업이익에 해당하는 짝은 <b>한국에 없습니다</b> — 이익 장기 계열이 없어 수출로 대신했고, 그것은 대체이지 같은 것이 아닙니다.`;
+  // **주의를 카드 안에 둔다.** 문서에만 적으면 매일 보는 사람은 안 읽는다.
+  const caution = h.caution
+    ? `<div class="comment c-warn"><b>이 숫자의 한계</b> — ${esc(h.caution)}</div>` : '';
+  el.innerHTML = `
+<div class="card-hd"><h3>${flag} ${region==='US'?'미국':'한국'} 시장 과열</h3></div>
+<div class="score-row">${boxes}</div>
+<div class="comment">${askLine(...h.axes.map(a=>[a.name, HEAT_ASK[a.name]||'무엇을 묻는지 정의되지 않았습니다']))}
+${body}
+<span class="r-sub">배분을 정하는 숫자는 붕괴 점수 하나입니다. 이 숫자는 배분을 바꾸지 않습니다.</span></div>
+${caution}
+${fail}
+<div class="tab-wrap">
+  <div class="tabs">
+    <div class="tab-btn active" onclick="swHeatTab('가격 선행',this,'${region}')">가격 선행 근거</div>
+    <div class="tab-btn" onclick="swHeatTab('안전자산 외면',this,'${region}')">안전자산 외면 근거</div>
+  </div>
+  <div id="heat_receipt_${region}">${mkHeatReceipt('가격 선행', region)}</div>
+</div>`;
+}
+
+window.swHeatTab = function(axis, btn, region){
+  for(const t of btn.parentNode.children) t.classList.remove('active');
+  btn.classList.add('active');
+  const el = document.getElementById('heat_receipt_'+region);
+  if(el) el.innerHTML = mkHeatReceipt(axis, region);
+};
+
+function heatCalc(i){
+  // 원값을 사람이 읽을 수 있게 편다. **무엇을 어떻게 재서 그 백분위가
+  // 나왔는지**가 보여야 한다. 시장 온도 근거와 같은 방식이다.
+  const r = i.raw, p = i.pct;
+  if(r===null||r===undefined||p===null||p===undefined) return '자료 없음 — 미측정';
+  const pc = `상위 ${(100-p).toFixed(0)}% → ${Number(p).toFixed(0)}점`;
+  if(i.key==='P1') return `나스닥 12개월 − 구리 12개월 = ${(r*100).toFixed(1)}%p → ${pc}`;
+  if(i.key==='P2') return `S&P500 ÷ 기업이익 = ${Number(r).toFixed(3)} → ${pc}`;
+  if(i.key==='Q1') return `VIX ${(-r).toFixed(2)} (낮을수록 높은 점수) → ${pc}`;
+  if(i.key==='Q2') return `나스닥 12개월 − 금 12개월 = ${(r*100).toFixed(1)}%p → ${pc}`;
+  if(i.key==='Q3') return `Baa 스프레드 ${(-r).toFixed(2)}%p (낮을수록 높은 점수) → ${pc}`;
+  // [v29.20] 한국 짝.
+  if(i.key==='KP1') return `코스피 12개월 − 구리 12개월 = ${(r*100).toFixed(1)}%p → ${pc}`;
+  if(i.key==='KP2') return `코스피 12개월 − 수출금액지수 12개월 = ${(r*100).toFixed(1)}%p → ${pc}`;
+  if(i.key==='KQ1') return `코스피 12개월 − 금 12개월 = ${(r*100).toFixed(1)}%p → ${pc}`;
+  if(i.key==='KQ2') return `회사채3년AA− − 국고채3년 ${(-r).toFixed(2)}%p (낮을수록 높은 점수) → ${pc}`;
+  return `${r} → ${pc}`;
+}
+
+function mkHeatReceipt(axis, region){
+  const h = heatAlias(region==='KR' ? STATE.heat_kr : STATE.heat) || {};
+  const items = (h.items||[]).filter(i=>i.axis===axis);
+  const ax = (h.axes||[]).find(a=>a.name===axis) || {};
+  if(!items.length) return '<div class="ph">데이터 없음</div>';
+
+  // [v29.17] 막대를 뺐다. 막대는 크기만 말하고 **어떻게 그 숫자가 나왔는지**는
+  //   말하지 않는다. 시장 온도 근거처럼 계산식을 그대로 보여준다.
+  const rows = items.map(i=>{
+    const p = (i.pct===null||i.pct===undefined) ? null : Number(i.pct);
+    return `
+    <div class="r-row"><span><b>${esc(i.name)}</b></span>
+      <b class="${p===null?'':cCls(p)}">${p===null?'—':p.toFixed(0)}</b></div>
+    <div class="r-why">${esc(heatCalc(i))}</div>
+    <div class="r-why r-sub">${esc(i.why)} · 기준 ${esc(i.base)} (${(i.n||0).toLocaleString()}일)</div>`;
+  }).join('');
+
+  const sc = (ax.score===null||ax.score===undefined) ? null : Math.round(ax.score);
+  const nums = items.filter(i=>i.pct!==null&&i.pct!==undefined).map(i=>Number(i.pct).toFixed(0));
+  const avg = nums.length
+    ? `(${nums.join(' + ')}) ÷ ${nums.length} = ${sc===null?'—':sc}` : '자료 없음';
+  const miss = (ax.missing||[]).length
+    ? `<div class="r-note c-warn">빠진 짝: ${esc((ax.missing||[]).join(', '))} —
+        ${ax.used}개로만 계산했습니다. <b>낮은 짝이 빠지면 평균은 올라갑니다.</b></div>` : '';
+
+  const head = region==='KR'
+    ? (axis==='가격 선행'
+        ? ['가격 선행 = 주가가 실물(구리·수출)보다 얼마나 앞서갔나',
+           '두 짝의 백분위 평균입니다. 기준 구간은 월말 시점이고 오늘 값은 월중입니다 — 분포가 다르지는 않지만 같은 것도 아닙니다.']
+        : ['안전자산 외면 = 시장이 얼마나 안 무서워하나',
+           '두 짝의 백분위 평균입니다. 신용 뒤집기는 회사채−국고채 스프레드를 뒤집은 것이라 낮은 스프레드가 높은 점수입니다.'])
+    : (axis==='가격 선행'
+        ? ['가격 선행 = 주가가 벌어들이는 것보다 얼마나 앞서갔나',
+           'S&P÷기업이익 한 짝입니다. 평균이 아닙니다. 2000-03 닷컴 고점 100, 2008-11 위기 중 12, 2009-03 바닥 28.']
+        : ['안전자산 외면 = 안전자산이 얼마나 밀려났나',
+           '나스닥−금 한 짝입니다. 평균이 아닙니다. 2021-11 고점 86, 2008-11 위기 중 6, 2009-03 바닥 10. 금 자료가 2001-08부터라 닷컴은 못 잽니다.']);
+
+  return `<div class="receipt">
+    <div class="r-formula">${head[0]}<br>
+      <span class="r-sub">각 짝을 기준 구간 전체에 대한 백분위로 바꾼 뒤 평균냅니다. 가중치는 같습니다.</span></div>
+    ${rows}
+    <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
+      <span><b>${axis}</b></span>
+      <b class="${sc===null?'':cCls(sc)}">${sc===null?'—':sc}</b></div>
+    <div class="r-why">${esc(avg)}</div>
+    ${miss}
+    <div class="r-row"><span>이 숫자의 한계</span><b class="c-warn">배분 미반영</b></div>
+    <div class="r-why">${head[1]}</div>
+    <div class="r-why r-sub"><b>기준 구간이 짝마다 다릅니다</b> — 구리는 2001년부터, Baa 스프레드는
+      1986년부터입니다. 같은 백분위라도 재는 자가 다릅니다.
+      산출 <code>산출_과열눈금.py</code> · 짝 선정 근거 인수인계 v29.17</div>
+  </div>`;
+}
+
+window.swTab = function(region, type, btn){
+  for(const t of btn.parentNode.children) t.classList.remove('active');
+  btn.classList.add('active');
+  document.getElementById('receipt_'+region).innerHTML = mkReceipt(region, type);
+};
+
+function mkReceipt(region, type){
+  const mk = (STATE.markets||{})[region];
+  if(!mk) return '<div class="ph">데이터 없음</div>';
+  if(type==='bubble'){
+    const v=mk.valuation, b=Number(mk.bubble)||0;
+    // [v29.3] 한국은 주택, 미국은 밸류에이션. 계산식이 달라 따로 보여준다.
+    if(region==='KR'){
+      // [v29.7] 한국 거품이 부동산에서 실질주가로 바뀌었다.
+      //   이건 주식 대시보드인데 주식이 비싼지 물으면 집값을 답하고 있었다.
+      //   부동산 축은 주식 고점 다섯 중 하나만 짚었다(2007-10, 2018-01 둘 다 0점).
+      const meta = mk.valuation_meta || {};
+      const calc = (v==null)
+        ? '자료 없음 — 미측정'
+        : (Number(v) < 132.59
+            ? `실질주가 ${Number(v).toFixed(1)} → 상위 20%(132.6) 밖 → 0`
+            : `실질주가 ${Number(v).toFixed(1)} → 상위 구간 → ${b.toFixed(0)}`);
+      return `<div class="receipt">
+        <div class="r-formula">밸류 점수 = 주가가 물가 대비 역사상 어디쯤인가<br>
+          <span class="r-sub">실질주가(주가지수 ÷ 소비자물가)의 역사적 위치 ·
+            상위 20%(132.6)부터 점수, 상위 1%(241.7)면 만점 · 1981~2026 546개월</span></div>
+        <div class="r-row"><span><b>실질주가</b></span>
+          <b>${v==null?'—':Number(v).toFixed(1)}</b></div>
+        <div class="r-why">${esc(calc)}</div>
+        <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
+          <span><b>밸류 점수</b></span><b class="${cCls(b)}">${b.toFixed(0)}</b></div>
+        <div class="r-row"><span>이 숫자의 한계</span><b class="c-warn">이익 분모 없음</b></div>
+        <div class="r-why">주가 수준만 재고 이익 대비는 재지 않습니다.
+          <b>이익이 늘어서 오른 것과 거품이 껴서 오른 것을 구분하지 못합니다.</b></div>
+        <div class="r-why r-sub">한국은 이익 장기 계열이 ECOS 에 없습니다(미국은 10년 실질이익으로 나눕니다).
+          월별·2개월 지연이라 월중 급변은 다음 달에 반영됩니다.</div>
+
+        <div class="r-row"><span>검증 결과</span><b class="r-sub">오탐 12.3%</b></div>
+        <div class="r-why">주가 고점 넷에서 고정/확장창 — 1989-04 81/95 · 2007-10 69/91 ·
+          2018-01 70/93 · 2021-07 95/100. 평온기 여섯은 전부 0점.</div>
+        <div class="r-why r-sub">재현 <code>검증_한국거품.py</code> ·
+          v29.6 까지 쓰던 KB 주택 전년비는 뺐습니다(주식 고점 다섯 중 하나만 짚었습니다).
+          주택은 붕괴 축에는 그대로 있습니다. <b>배분에 반영하지 않습니다.</b></div>
+      </div>`;
+    }
+    let calc='—';
+    if(v!=null){
+      const x=Number(v);
+      if(x < 2.179)      calc = `${x.toFixed(3)} < 2.179 → 0`;
+      else if(x < 2.373) calc = `(${x.toFixed(3)} − 2.179) ÷ (2.373 − 2.179) × 40 = ${b.toFixed(0)}`;
+      else if(x < 2.803) calc = `40 + (${x.toFixed(3)} − 2.373) ÷ (2.803 − 2.373) × 60 = ${b.toFixed(0)}`;
+      else               calc = `${x.toFixed(3)} ≥ 2.803 → 100`;
+    }
+    return `<div class="receipt">
+      <div class="r-formula">밸류 점수 = 주가가 벌어들이는 것 대비 역사상 어디쯤인가<br>
+        <span class="r-sub">밸류에이션(실질주가 ÷ 10년 실질이익)의 역사적 위치 ·
+          2.179(상위10%) 미만 0점 · 2.373(상위5%) 40점 · 2.803(상위1%) 100점</span></div>
+      <div class="r-row"><span><b>밸류에이션</b></span><b>${v==null?'—':Number(v).toFixed(3)}</b></div>
+      <div class="r-why">${calc}</div>
+      <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
+        <span><b>밸류 점수</b></span><b class="${cCls(b)}">${b.toFixed(0)}</b></div>
+      <div class="r-note">배분에 반영하지 않습니다. 밸류에이션은 타이밍 도구가 아닙니다.
+        상위 5% 안에서도 향후 1년 수익은 플러스였고, 마이너스는 5년 기준에서 나옵니다.</div>
+    </div>`;
+  }
+  const rows = (mk.axes||[]).map(a=>{
+    const [nm,sc,raw,dt]=a;
+    const val = (raw==null||!AXIS_FMT[nm]) ? '—' : AXIS_FMT[nm](raw);
+    let calc, rank='—';
+    if(dt && dt.below){
+      // [v29.4] 눈금표는 50분위부터 시작한다. 그 아래 값은 순위가 계산되지
+      // 않는다. 예전에는 바닥값 50.0 을 받아 '547개월 중 274번째'라고
+      // 없는 등수를 찍었다. 계산 안 된 것은 계산 안 됐다고 적는다.
+      const fl = (dt.floor!=null) ? Number(dt.floor).toFixed(0) : '50';
+      rank = `하위 ${fl}% 이내 <span class="r-sub">(눈금표 범위 밖 — 순위 계산 안 함)</span>`;
+      calc = `점수가 시작되는 상위 ${dt.start}% 에서 한참 멀다 → 0`;
+    } else if(dt && dt.top!=null && !isNaN(dt.top)){
+      rank = `상위 ${Number(dt.top).toFixed(1)}%`;
+      if(dt.n){                            // 547개월 중 17번째
+        const k = Math.max(1, Math.round(dt.n * dt.top / 100));
+        rank += ` <span class="r-sub">(${dt.n}${AXIS_N_UNIT[nm]||''} 중 ${k}번째)</span>`;
+      }
+      calc = (dt.top > dt.start)
+        ? `${Number(dt.top).toFixed(1)}% > ${dt.start}% → 0`
+        : `(${dt.start} − ${Number(dt.top).toFixed(1)}) ÷ ${dt.start-dt.full} × 100 = ${Number(sc).toFixed(0)}`;
+    } else {
+      // [v29.9] 미국전이는 값이 없는 축이라 note 만 찍혔다. 그런데 이 축은
+      //   2008·2020 을 혼자 잡은 축이다(둘 다 100점). 무엇과 연동되는지를
+      //   적지 않으면 '미국전이 0' 이 그냥 빈 줄로 보인다.
+      const _us = ((STATE.markets||{}).US||{});
+      calc = (nm === '미국전이' && _us.crash != null)
+        ? `미국 붕괴 점수를 그대로 가져옵니다 · 현재 미국 ${Math.round(_us.crash)}점 → 전이 ${Number(sc).toFixed(0)}점`
+        : ((dt && dt.note) ? esc(dt.note) : '—');
+    }
+    // 이 값이 언제 것인가. 없으면 어제 값인지 5년 전 값인지 화면에서 구분이 안 된다.
+    const asof = (dt && dt.asof) ? ` <span class="r-sub">· ${esc(dt.asof)} 기준</span>` : '';
+    return `<div class="r-row"><span><b>${esc(nm)}</b> <span class="r-sub">${esc(AXIS_LABEL[nm]||'')}</span></span>
+              <b class="${cCls(sc)}">${Number(sc).toFixed(0)}</b></div>
+            <div class="r-why">${esc(val)} · ${rank}${asof}<br>${calc}</div>`;
+  }).join('');
+  const names=(mk.axes||[]).map(a=>a[0]).join(', ');
+  const best=(mk.axes||[]).slice().sort((x,y)=>y[1]-x[1])[0];
+  return `<div class="receipt">
+    <div class="r-formula">붕괴 점수 = 무너질 조건이 켜졌나<br>
+      <span class="r-sub">max(${esc(names)}) ·
+        각 축 = (20 − 내 순위%) ÷ 19 × 100 · 상위 20%부터 점수가 붙고 상위 1%면 만점</span></div>
+    ${rows}
+    <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
+      <span><b>붕괴 점수</b></span>
+      <b class="${cCls(mk.crash)}">= max(${(mk.axes||[]).map(a=>Number(a[1]).toFixed(0)).join(', ')}) = ${Math.round(mk.crash)}</b></div>
+    ${best && best[1]>0 ? `<div class="r-why">${esc(best[0])} 축이 점수를 만들었습니다.</div>` : ''}
+    ${(()=>{
+      // [v29.12] max 는 최댓값 하나만 남기고 나머지를 버린다. 화면에는
+      //   축별 점수가 다 나오지만, '몇 개가 동시에 켜졌는가' 는 한눈에
+      //   안 보인다. 넷 중 하나만 켜진 것과 넷 다 켜진 것은 성격이 다르다.
+      //   점수는 max 그대로 두고 이 사실만 덧붙인다.
+      const ax=(mk.axes||[]).filter(a=>a[0]!=='미국전이'||a[1]>0);
+      const on=ax.filter(a=>Number(a[1])>0);
+      if(!on.length) return '';
+      return `<div class="r-row"><span>동시에 켜진 축</span><b class="${on.length>1?'c-warn':''}">${on.length} / ${ax.length}</b></div>
+        <div class="r-note">${on.map(a=>esc(a[0])+' '+Number(a[1]).toFixed(0)).join(' · ')}<br>
+        점수는 최댓값 하나만 씁니다. 여러 축이 동시에 켜졌다는 사실은 점수에 안 담기므로 여기 따로 적습니다.</div>`;
+    })()}
+    <div class="r-row"><span>왜 평균이 아니라 최댓값인가</span><b class="r-sub">한 축짜리 위기</b></div>
+    <div class="r-why">2008은 신용만, 2022는 인플레만 켜졌습니다. 평균이면 그런 위기가 희석됩니다.</div>
+
+    <div class="r-row"><span>눈금은 전체 역사 분포다</span><b class="r-sub">look-ahead</b></div>
+    <div class="r-why">2008년을 잴 때 2026년 자료가 이미 들어가 있습니다. 확장창으로도 따로 재면
+      미국 8.63%/-17.4% → 8.70%/-17.4%, 한국 10.71%/-36.2% → <b>12.48%/-36.2%</b>.</div>
+    <div class="r-why r-sub"><b>미래를 본 고정 눈금이 오히려 나쁩니다.</b> 성과가 부풀려진 것이 아닙니다.
+      고정을 쓰는 이유는 결과가 좋아서가 아니라 화면 숫자가 흔들리지 않기 때문입니다.
+      눈금표는 <code>산출_눈금표.py</code> 로만 만듭니다.</div>
+
+    <div class="r-row"><span>축마다 기여도가 다르다</span><b class="r-sub">배분을 정한 날 비율</b></div>
+    <div class="r-why">미국 — 자금시장 17.9% · 인플레 5.6% · <b>금융환경 2.4%</b><br>
+      한국 — 환율 15.2% · 미국전이 14.9% · 대외수지 11.9% · 주택 10.7%</div>
+    <div class="r-why r-sub">미국 금융환경은 <b>빼도 결과가 같습니다</b>(위기 낙폭 전부 동일).
+      그래도 안 뺀 이유는 차이가 0 이라 <b>빼는 것도 유지하는 것도 근거가 없기</b> 때문입니다.
+      나머지는 빼면 무너집니다 — 인플레 없으면 2022 가 -5.8%→-10.8%,
+      자금시장 없으면 2008 이 -0.3%→-6.9%, 한국 미국전이 없으면 2008 이 -0.5%→-13.8%.</div>
+  </div>`;
+}
+
+/* 섹션 2 — 경제 지표 (표시 전용) */
+function renderS2(region){
+  const mk = (STATE.markets||{})[region];
+  const el = document.getElementById(region==='US'?'s2us':'s2kr');
+  if(!mk){ el.innerHTML = '<div class="ph">데이터 없음</div>'; return; }
+  const flag = region==='US'?'🇺🇸':'🇰🇷';
+  // 국가별 축 설명만 싣는다. 한국 카드에 미국 축 설명이 나오던 것을 고친 뒤,
+  // [v29.4] 화이트리스트도 걷어냈다. monitor.py 가 축을 늘려도 목록에 없으면
+  // 화면에서 조용히 사라져, v29.2/29.3 에서 되살린 한국 축 셋이 안 보였다.
+  const lim = (region==='KR' && STATE.limits_kr) ? STATE.limits_kr : (STATE.limits || {});
+  const limRows = Object.entries(lim).map(([k,v])=>
+    `<div class="r-row"><span>${esc(k)} <span class="r-sub">${esc(v['표본']||'')}</span></span>
+     <b class="${v['소급']?'c-danger':'c-safe'}">${v['소급']?'소급':'실시간'}</b></div>` +
+    (v['주의']?`<div class="r-note">${esc(v['주의'])}</div>`:'')).join('');
+  el.innerHTML = `
+<div class="card-hd"><h3>${flag} ${region==='US'?'미국':'한국'} 표본 한계</h3></div>
+<div class="comment">${askLine(['표본', '그날 실제로 알 수 있었던 자료인가'],
+                               ['소급 표시', '나중에 값이 고쳐지나'])}
+  <span class="r-sub">소급되는 계열은 오늘 보는 값과 그날 볼 수 있었던 값이 다릅니다. 배분에는 반영하지 않습니다.</span></div>
+${region!=='KR' ? '' : `<div class="comment"><strong class="c-warn">[v29.6에서 내림]</strong>
+  경기체력·선행경보 점수를 화면에서 내렸습니다. 이유 넷은 아래에 있습니다.
+  <span class="r-sub">근거를 댈 수 없는 숫자는 올리지 않습니다. 재현 <code>검증_표시점수.py</code></span></div>
+<div class="tab-wrap"><div class="receipt">
+  <div class="r-formula">내린 점수 = 왜 경기체력·선행경보를 화면에서 뺐나<br>
+    <span class="r-sub">이유 넷입니다. 재현 <code>검증_표시점수.py</code></span></div>
+  <div class="r-row"><span><b>결측이 점수를 올렸다</b></span><b class="c-danger">75 → 94</b></div>
+  <div class="r-why">수집 실패 항목이 분자와 분모에서 함께 빠져, 못 받을수록 점수가 올라갔습니다.</div>
+  <div class="r-why r-sub">결측을 안전으로 읽는 것과 같은 잘못입니다.</div>
+  <div class="r-row"><span><b>절대 임계에 근거가 없었다</b></span><b class="c-danger">27개</b></div>
+  <div class="r-why">선행지수 101, 수출 160 같은 임계 27개에 산출 근거가 없었습니다.</div>
+  <div class="r-why r-sub">붕괴 축은 전부 백분위인데 여기만 절대값이고, 지수는 기준연도가 바뀌면 레벨이 이동합니다.</div>
+  <div class="r-row"><span><b>기각한 지표가 점수를 만들었다</b></span><b class="c-danger">60 / 100</b></div>
+  <div class="r-why">선행지수·수출·생산자물가 — 기각 목록에 있는 것이 경기체력 100점 중 60점이었습니다.</div>
+  <div class="r-row"><span><b>개수로 되돌아보는 곳</b></span><b class="c-danger">남아 있었다</b></div>
+  <div class="r-why">월 개수로 12개월 전을 찾으면 빈 달이 있을 때 다른 달을 봅니다.</div>
+</div></div>`}
+<div class="tab-wrap"><div class="receipt">
+  <div class="r-formula">표본 한계 = 축마다 자료가 언제부터 있고 나중에 고쳐지나<br>
+    <span class="r-sub">실시간은 그날 값이 그대로 남는 계열, 소급은 나중에 고쳐지는 계열입니다.</span></div>
+  ${limRows}</div></div>`;
+}
+
+/* 섹션 3 — 종합 결론 (배분) */
+function renderS3(region){
+  const mk = (STATE.markets||{})[region];
+  const el = document.getElementById(region==='US'?'s3us':'s3kr');
+  if(!mk){ el.innerHTML = '<div class="ph">데이터 없음</div>'; return; }
+  const flag = region==='US'?'🇺🇸':'🇰🇷';
+  const lbl  = region==='US'?'미국':'한국';
+  // [v29.25] 경고 목록은 mkAllocReceipt() 한 곳에서만 만든다.
+  //   전에는 여기서도 만들고 영수증에서도 만들어 같은 코드가 두 벌이었다.
+  el.innerHTML = `
+<div class="card-hd"><h3>${flag} ${lbl} 자산 배분</h3></div>
+<div class="score-row">
+  <div class="score-box">
+    <div class="score-label">붕괴 점수</div>
+    <div class="score-val ${cCls(mk.crash)}">${Math.round(mk.crash)}</div>
+    <div class="bar-bg"><div class="bar-fill ${bCls(mk.crash)}" style="width:${mk.crash}%"></div></div>
+    <div class="role-tag role-on">배분을 정하는 숫자</div>
+  </div>
+  <div class="score-box">
+    <div class="score-label">실행 배분</div>
+    <div class="score-val ${mk.score_invalid?'c-danger':mk.exec>=70?'c-safe':mk.exec>=40?'c-warn':'c-danger'}">${
+mk.score_invalid?'—':mk.exec+'%'}</div>
+    <div class="bar-bg"><div class="bar-fill ${mk.score_invalid?'bg-danger':mk.exec>=70?'bg-safe':mk.exec>=40?'bg-warn':'bg-danger'}" style="width:${mk.exec}%"></div></div>
+    <div class="role-tag role-on">오늘 맞출 주식 비중</div>
+  </div>
+</div>
+<div class="comment">${askLine(['붕괴 점수', '무너질 조건이 켜졌나'],
+                              ['실행 배분', '그래서 오늘 주식을 얼마나 들고 있나'])}
+  <br>${esc(mk.judge||'')}
+  ${mk.score_invalid?`<br><span class="c-danger">[v29.15] 점수를 계산할 수 없어 배분을 지시하지 않습니다.
+    데이터가 안 들어온 날 큰 숫자가 초록색 90%로 뜨면, 사람은 그 숫자를 봅니다.</span>`:''}</div>
+<div class="tab-wrap">
+  <div class="tabs">
+    <div class="tab-btn active" onclick="swAlloc('${region}','calc',this)">배분 계산 근거</div>
+    <div class="tab-btn" onclick="swAlloc('${region}','trend',this)">추세필터 근거</div>
+  </div>
+  <div id="alloc_receipt_${region}">${mkAllocReceipt(region,'calc')}</div>
+</div>`;
+}
+
+window.swAlloc = function(region, type, btn){
+  for(const t of btn.parentNode.children) t.classList.remove('active');
+  btn.classList.add('active');
+  const el = document.getElementById('alloc_receipt_'+region);
+  if(el) el.innerHTML = mkAllocReceipt(region, type);
+};
+
+/* [v29.25] **화면 전체를 한 문법으로 통일했다.**
+   과열 카드가 이미 쓰던 형태다 — `이름 … 값` 한 줄, 그 밑에 **계산식**
+   한 줄, 그 밑에 **왜 그렇게 재는가** 한 줄. 배분 카드만 문단이었다.
+
+   왜 바꿨나: 규칙(배분 곡선표·2일 확인·추세필터)이 **그 규칙이 적용된
+   숫자와 떨어진 칸**에 문단으로 있었다. 그래서 "왜 90%인가"를 눈으로
+   따라갈 수 없었다. 규칙을 지운 것이 아니라 쓰이는 자리로 옮겼다.
+   목적 문서 2-5 — 화면의 모든 숫자는 왜 그 값인지 끝까지 추적되어야 한다.
+
+   또 하나: 전에는 `flow` 블록과 영수증이 목표·캡·실행을 **두 번** 찍었다. */
+function mkAllocReceipt(region, type){
+  const mk = (STATE.markets||{})[region];
+  if(!mk) return '<div class="ph">데이터 없음</div>';
+  const warn = [];
+  if(mk.score_invalid) warn.push('점수 무효 — 매매 지시 없음');
+  if((mk.core_missing||[]).length) warn.push('핵심지표 결측: '+mk.core_missing.join(', '));
+  if(mk.buy_blocked) warn.push('매수 차단 (결측 가드)');
+  if(mk.pend_stale) warn.push('2일 확인 대기를 버렸습니다 — 직전 실행이 '
+    +(mk.pend_gap==null?'?':mk.pend_gap)+'일 전이라 확인을 다시 받습니다');
+
+  if(type==='trend'){
+    const t = ((STATE&&STATE.tickers)||[]).find(x=>x.sym===(region==='KR'?'EWY':'SPY'));
+    const fh = (t&&t.fromHigh!=null) ? `${(t.fromHigh*100).toFixed(1)}%` : null;
+    return `<div class="receipt">
+      <div class="r-formula">추세필터 캡 = 지수가 200일선 위에 있나<br>
+        <span class="r-sub">붕괴 점수와 따로 돌고, 둘 중 작은 쪽이 실행 배분이 됩니다</span></div>
+      <div class="r-row"><span><b>지금 상태</b></span>
+        <b class="${mk.trend_active?'c-warn':'c-safe'}">${mk.trend_active?'캡 작동':'통과'}</b></div>
+      <div class="r-why">${esc(mk.trend_desc||'—')}${fh?` · 같은 종목 고점 대비 ${fh}`:''}</div>
+      <div class="r-why r-sub">${esc(mk.trend_rule||'—')}</div>
+      ${region!=='KR'?'':`<div class="r-note c-warn"><b>주의</b> EWY 는 <b>달러표시</b> ETF 입니다.
+        원화가 강세면 원화 기준보다 좋아 보입니다. 이 숫자를 코스피로 읽지 마십시오.</div>
+      <div class="r-why r-sub">EWY 는 2000년 상장이라 1995~2000 구간을 재현할 수 없습니다.
+        백테스트는 코스피로 쟀고, 두 지표의 캡은 겹치는 구간의 10.7% 에서 갈립니다.
+        재현: <code>비교_추세필터.py</code></div>`}
+      <div class="r-note">추세창 200일과 해제 조건(50일선·20일선 동시 회복)은
+        100·150·250일과 해제 3안을 재서 전부 기준 미달이라 유지한 것입니다.
+        <b>200일이 옳다는 근거가 나온 것이 아니라</b> 대안이 기준을 못 넘었다는 기록입니다.
+        재현: <code>검증_추세창.py</code></div>
+    </div>`;
+  }
+
+  const cs = Math.round(mk.crash);
+  const axNums = (mk.axes||[]).map(a=>`${a[0]} ${Number(a[1]).toFixed(0)}`).join(', ');
+  // 2일 확인이 오늘 무슨 일을 했는가. 규칙만 적고 판정을 안 적으면
+  //   그 규칙이 오늘 걸렸는지 아닌지를 화면에서 알 수 없다.
+  const gap = (mk.prev_exec==null) ? null : Math.abs(mk.exec - mk.prev_exec);
+  const pendVal = mk.pend_stale ? '대기 버림'
+                : mk.pending    ? '대기 중'
+                : (gap==null ? '기준 없음' : (gap>15 ? '적용' : '해당 없음'));
+  const pendWhy = mk.pend_stale
+      ? `직전 실행이 ${mk.pend_gap==null?'?':mk.pend_gap}일 전이라 대기 방향을 버렸습니다 — 확인을 처음부터 다시 받습니다`
+      : mk.pending ? esc(mk.pending)
+      : (gap==null ? '어제 기록이 없어 비교할 대상이 없습니다'
+                   : `어제 ${mk.prev_exec}% → 오늘 ${mk.exec}%, 변화 ${gap}%p → 15%p 이하라 걸리지 않습니다`);
+
+  return `<div class="receipt">
+    <div class="r-formula">실행 배분 = 오늘 주식을 얼마나 들고 있어야 하나<br>
+      <span class="r-sub">min(배분곡선(붕괴 점수), 추세필터 캡) ·
+        점수가 곧 배분입니다. 사람이 개입해 판단을 바꾸지 않습니다.</span></div>
+
+    <div class="r-row"><span><b>붕괴 점수</b> <span class="r-sub">배분 반영</span></span>
+      <b class="${cCls(mk.crash)}">${cs}</b></div>
+    <div class="r-why">max(${esc(axNums||'—')}) = ${cs}점</div>
+    <div class="r-why r-sub">축 중 가장 높은 것 하나로 정합니다 · 상위 20%부터 점수가 붙어 상위 1%면 만점
+      ${cs===0?'· <b>0점은 "시장이 평온하다"가 아니라 상위 20% 조건이 발생하지 않았다는 뜻입니다</b>':''}</div>
+
+    <div class="r-row"><span><b>밸류 점수</b> <span class="r-sub">참고 · 미반영</span></span>
+      <b class="r-sub">${Math.round(mk.bubble)}</b></div>
+    <div class="r-why r-sub">배분을 바꾸지 않습니다. 근거는 시장 온도 카드에 있습니다.</div>
+
+    <div class="r-row"><span><b>목표 배분</b></span><b>${mk.target}%</b></div>
+    <div class="r-why">배분곡선(${cs}점) = ${mk.target}%</div>
+    <div class="r-why r-sub">0점→90% · 20점→70% · 40점→50% · 60점→20% · 80점→0% ·
+      구간 이름은 이 마디를 그대로 쓴 것이고 60점이 임계인 것은 아닙니다</div>
+
+    <div class="r-row"><span><b>추세필터 캡</b></span>
+      <b class="${mk.trend_active?'c-warn':'c-safe'}">${mk.cap}%</b></div>
+    <div class="r-why">${esc(mk.trend_desc||'—')} → 캡 ${mk.cap}%</div>
+    <div class="r-why r-sub">${esc(mk.trend_rule||'—')}</div>
+    ${region!=='KR'?'':`<div class="r-why c-warn"><b>주의</b> EWY 는 <b>달러표시</b> ETF 입니다.
+      원화가 강세면 원화 기준보다 좋아 보입니다. 이 숫자를 코스피로 읽지 마십시오.${
+      (()=>{const t=((STATE&&STATE.tickers)||[]).find(x=>x.sym==='EWY');
+        return (t&&t.fromHigh!=null)?` 같은 EWY 의 고점 대비 ${(t.fromHigh*100).toFixed(1)}% 입니다.`:'';})()}</div>`}
+
+    <div class="r-row"><span><b>2일 확인</b></span><b class="${mk.pend_stale?'c-danger':(mk.pending?'c-warn':'r-sub')}">${pendVal}</b></div>
+    <div class="r-why">${pendWhy}</div>
+    <div class="r-why r-sub">15%p 넘는 변경은 같은 방향이 이틀 연속일 때만 실행합니다.
+      <b class="c-warn">[v29.15]</b> 직전 실행이 4일 넘게 지났으면 '이틀 연속'이 성립하지 않으므로
+      대기를 버리고 다시 받습니다.</div>
+    ${mk.pend_stale?`<div class="r-note c-danger">[v29.15] 직전 실행이 ${mk.pend_gap==null?'?':mk.pend_gap}일 전이라 대기 방향을 버렸습니다.
+      보유 배분은 그대로 두고 확인을 처음부터 다시 받습니다.</div>`:''}
+
+    <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
+      <span><b>실행 배분</b></span>
+      <b class="${mk.score_invalid?'c-danger':mk.exec>=70?'c-safe':mk.exec>=40?'c-warn':'c-danger'}">${
+        mk.score_invalid ? '—' : (mk.exec + '%')}</b></div>
+    <div class="r-why">min(목표 ${mk.target}, 캡 ${mk.cap}) = ${mk.exec}%${
+      mk.prev_exec!=null?` · 어제 ${mk.prev_exec}%`:''}</div>
+    <div class="flow-act ${(mk.score_invalid||mk.buy_blocked)?'c-danger':''}">${
+      mk.score_invalid?'점수 무효 — 매매 지시 없음'
+      : (mk.buy_blocked?`매수 차단 — 목표는 ${mk.target}% 지만 ${mk.exec}% 에서 멈춥니다`
+      : (mk.pend_stale?`며칠 쉬어서 확인을 다시 받습니다 — ${mk.exec}% 유지`
+      : (mk.pending?'변경 대기 — 내일 같은 방향이면 실행'
+      : (mk.prev_exec==null?`주식 ${mk.exec}% 로 맞춘다`
+      : (mk.prev_exec===mk.exec?'기존 배분 유지':`주식 ${mk.prev_exec}% → ${mk.exec}% 로 조정`)))))}</div>
+    ${mk.buy_blocked?`<div class="r-note c-danger">[v29.15] 데이터가 빠져서 비중 확대를 막았습니다.
+      줄이는 방향은 그대로 진행합니다. 빠진 것: ${esc((mk.core_missing||[]).join(', ')||'-')}</div>`:''}
+    ${warn.length?`<div class="r-note c-danger">${warn.map(esc).join('<br>')}</div>`:''}
+  </div>`;
+}
+
+function roleTag(used, role){
+  // [v29.15] 배분에 쓰는지 한눈에 보이게 한다. 안 쓰는 것도 숨기지 않는다.
+  return used ? `<span class="c-safe"><b>${esc(role||'축')}</b></span>`
+              : `<span class="r-sub">${esc(role||'표시용')}</span>`;
+}
+
+function renderTable(){
+  // monitor.py 가 이미 받은 값을 그대로 그린다. 여기서 다시 받지 않는다.
+  // 대시보드가 또 받으면 무료 분당 8회 제한 탓에 3분 넘게 걸리고 값도 갈릴 수 있다.
+  const ts = (STATE && STATE.tickers) || [];
+  const ins = (STATE && STATE.inputs) || [];
+  if(!ts.length && !ins.length){
+    document.getElementById('tableBody').innerHTML =
+      '<tr><td colspan="9" class="r-sub">state.json 에 지표가 없습니다. monitor.py 를 다시 실행해 주세요.</td></tr>';
+    return;
+  }
+  // [v29.30] 카드 제목이 이미 '시세 — TwelveData' 라 표 안 구분 행은
+  //   같은 말을 두 번 하는 것이었다. 개수만 카드 제목 옆에 붙인다.
+  let html = ts.map(t=>{
+    const nm = t.url
+      ? `<a href="${esc(t.url)}" target="_blank" rel="noopener"><b>${esc(t.sym)}</b></a>`
+      : `<b>${esc(t.sym)}</b>`;
+    const rt = roleTag(t.used, t.role);
+    if(t.cur==null)
+      return `<tr><td>${nm}</td><td class="r-sub">${esc(t.desc||'')}</td><td>${rt}</td>
+              <td colspan="6" class="c-danger">수집 실패</td></tr>`;
+    const st = t.vsMa200==null ? '-'
+      : (t.vsMa200<0 ? '<span class="c-danger">200일선 아래</span>'
+                     : '<span class="c-safe">200일선 위</span>');
+    return `<tr><td>${nm}</td><td class="r-sub">${esc(t.desc||'')}</td><td>${rt}</td>
+      <td class="num">${Number(t.cur).toLocaleString(undefined,{maximumFractionDigits:2})}</td>
+      <td class="num">${t.rsi==null?'-':Number(t.rsi).toFixed(0)}</td>
+      <td class="num">${t.zRet==null?'-':(t.zRet>=0?'+':'')+Number(t.zRet).toFixed(2)}</td>
+      <td class="num">${t.zVol==null?'-':(t.zVol>=0?'+':'')+Number(t.zVol).toFixed(2)}</td>
+      <td class="num">${t.fromHigh==null?'-':(t.fromHigh*100).toFixed(1)+'%'}</td>
+      <td>${st}</td></tr>`;
+  }).join('');
+
+  // [v29.15] FRED·ECOS 원자료. 배분을 정하는 값들이 여기 있는데
+  //   지금까지 표에 하나도 안 나왔다.
+  // [v29.30] **원본별로 카드를 나눴다.** 칸 수가 달라 같은 표에 넣으면
+  //   밀리고, 한 표에 몰면 섹션 제목만으로는 어디까지가 어느 나라인지
+  //   구분이 안 됐다. 카드 경계가 그 일을 한다.
+  const html2 = {FRED: '', ECOS: ''};
+  for(const src of ['FRED','ECOS']){
+    const rows = ins.filter(x=>x.src===src);
+    if(!rows.length) continue;
+    html2[src] += rows.map(x=>{
+      const rt = roleTag(x.used, x.role);
+      // [v29.15] 눌러서 원출처로 갈 수 있게 한다. 시세 14개만 링크가
+      //   있었고 새로 넣은 25행은 눌러도 아무 데도 안 갔다. 확인할 수
+      //   없는 표는 투명성이 아니다. FRED 는 시리즈 페이지로 바로 가고,
+      //   ECOS 는 사이트로 보내면서 통계표코드·항목코드를 함께 적는다.
+      const key = x.url
+        ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.key)}</b></a>`
+        : `<b>${esc(x.key)}</b>`;
+      const code = x.code && x.code !== x.key
+        ? `<br><span class="r-sub" style="opacity:.7;">${esc(x.code)}</span>` : '';
+      if(x.cur==null)
+        return `<tr><td>${key}${code}</td><td class="r-sub">${esc(x.name)}</td>
+                <td>${rt}</td><td colspan="2" class="c-danger">수집 실패 또는 미수신</td></tr>`;
+      return `<tr><td>${key}${code}</td><td class="r-sub">${esc(x.name)}</td>
+        <td>${rt}</td>
+        <td class="num">${Number(x.cur).toLocaleString(undefined,{maximumFractionDigits:4})}</td>
+        <td class="num r-sub">${esc(String(x.asof||'-'))}</td></tr>`;
+    }).join('');
+  }
+  document.getElementById('tableBody').innerHTML = html ||
+    '<tr><td colspan="9" class="r-sub">받은 시세가 없습니다</td></tr>';
+  //  개수는 카드 제목 옆에 적는다. 표 안 구분 행과 중복되지 않는다.
+  for(const [id, n] of [['cntTD', ts.length],
+                        ['cntUS', ins.filter(x=>x.src==='FRED').length],
+                        ['cntKR', ins.filter(x=>x.src==='ECOS').length]]){
+    const el = document.getElementById(id);
+    if(el) el.textContent = n + '개';
+  }
+  for(const [src, id] of [['FRED','tableBodyUS'], ['ECOS','tableBodyKR']]){
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = html2[src] ||
+      '<tr><td colspan="5" class="r-sub">받은 원자료가 없습니다</td></tr>';
+  }
+  document.getElementById('tableTs').textContent = (STATE && STATE.date) || '-';
+}
+
+/* ── 실행 ───────────────────────────────────────────────────── */
+function prog(t){ const e=document.getElementById('refreshProgress');
+  document.getElementById('progressText').innerHTML=t; e.style.display=''; }
+function progDone(){ document.getElementById('refreshProgress').style.display='none'; }
+
+function renderState(){
+  if(!STATE) return;
+  renderBrief();
+  ['KR','US'].forEach(rg=>{ renderS1Card(rg); renderS2(rg); renderS3(rg); });
+  renderHeat();
+  renderTable();
+  // [v29.24] **실패를 두 줄로 가른다.** 전에는 전부 한 줄 빨강이었다.
+  //   표시용 계열이 빨갛게 뜨면 배분 축 실패가 그 옆에 묻힌다 — 이 프로젝트가
+  //   v29.9 에 거품/붕괴로 이미 한 번 고친 잘못이다(목적 문서 2-5).
+  //   가르는 일은 monitor.py 가 한다. 화면은 실은 대로 그린다.
+  const fa = STATE.fails_alloc || [], fm = STATE.fails_minor || [];
+  if(fa.length)
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note c-danger">배분에 영향 — 수집 실패: ${esc(fa.join(', '))}</div>`;
+  if(fm.length)
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note r-sub">배분과 무관 — 표시용 계열 수집 실패: ${esc(fm.join(', '))}
+       (배분은 이 실패와 무관하게 계산됐습니다)</div>`;
+  // [v29.15] 메일 발송 결과. 지금까지 'MAIL FAILED' 는 콘솔에만 찍혀서
+  //   화면만 보는 사람은 알림 경로가 끊긴 것을 알 수 없었다. 메일은 배분을
+  //   못 바꾸지만, 못 바꾸는 것과 사람이 모르는 것은 다르다.
+  const ml = STATE.mail || null;
+  if(ml && ml.status === 'failed')
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note c-danger">[v29.15] 메일 발송 실패: ${esc(ml.error||'사유 미상')}
+       — 점수와 배분은 정상 기록됐습니다. 알림만 못 갔습니다.</div>`;
+  // [v29.37] **반쪽 설정은 '안 쓰는 것' 이 아니라 '틀린 것' 이다.**
+  //   MAIL_USER 만 넣고 MAIL_PASS 를 빠뜨리면 전에는 '미설정' 과 똑같이
+  //   조용히 넘어갔다. 매일 메일을 기다리는 사람에게 가장 나쁜 실패다.
+  else if(ml && ml.status === 'misconfigured')
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note c-danger">메일 설정이 반쪽입니다 — ${esc((ml.missing||[]).join(', ')||'일부 값')} 이(가) 비어 있어
+       <b>발송을 시도조차 못 했습니다.</b> 점수와 배분은 정상 기록됐습니다.</div>`;
+  //   보낸 날도 적는다. **성공을 안 적으면 '안 온 날' 과 구분이 안 된다.**
+  else if(ml && ml.status === 'sent')
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note r-sub">메일 발송됨 — ${ml.to||1}명에게 ${esc((ml.at||'').slice(11,16)||'')} 보냈습니다.</div>`;
+  else if(ml && ml.status === 'skipped')
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note r-sub">메일 미설정 — 발송을 건너뛰었습니다. 화면으로만 확인합니다.</div>`;
+  else if(!ml)
+    // [v29.15] 메일 없이 운영하는 경우. **알림이 없다는 사실 자체를 알린다.**
+    //   메일이 없으면 이상이 생겨도 아무도 알려 주지 않는다. 남는 통로는
+    //   이 화면을 직접 여는 것과, GitHub Actions 가 실패할 때 보내는
+    //   자체 알림뿐이다. 화면이 조용하면 사람은 '알림이 안 온 것'을
+    //   '이상이 없는 것'으로 읽는다. 그 오해를 여기서 끊는다.
+    document.getElementById('s2us').innerHTML +=
+      `<div class="r-note c-warn">메일 알림이 없습니다 — 이상이 생겨도 따로 알려 주지 않습니다.
+       매일 이 화면을 열어 <b>수집 실패</b> · <b>핵심지표 결측</b> · <b>행동 문구</b> 셋을 직접 확인하십시오.
+       화면이 조용한 것과 이상이 없는 것은 다릅니다.</div>`;
+
+  const stale = STATE.date !== today();
+  document.getElementById('lastUpdated').innerHTML =
+    `점수 ${esc(STATE.date)} (${esc(STATE.version||'')})` +
+    (stale?' <span class="c-warn">— 오늘 갱신 전</span>':'') +
+    '';
+}
+
+async function runAll(){
+  const btn=document.getElementById('btnRun'); btn.disabled=true;
+  document.getElementById('btnText').textContent='불러오는 중...';
+  F={}; FAILS=[];
+  try{
+    if(getKey('stateUrl')){
+      prog('점수 불러오는 중 — state.json');
+      try{ STATE = await fetchStateURL();
+           try{ localStorage.setItem(STATE_CACHE, JSON.stringify(STATE)); }catch(e){}
+      }catch(e){
+        if(!STATE) STATE = cachedState();
+        if(!STATE){
+          document.getElementById('s1kr').innerHTML =
+            `<div class="ph c-danger">점수를 불러오지 못했습니다 — ${esc(e.message)}<br>
+             <span class="r-sub">깃허브를 쓰지 않으신다면 monitor.py 를 한 번 실행해
+             state.json 을 만든 뒤 위쪽 &lsquo;state.json 열기&rsquo;로 불러오세요.</span></div>`;
+          return;
+        }
+      }
+    } else {
+      /* [v29.39] 딸깍 하나로 끝내는 길. 실패하면 조용히 캐시로 내려간다.
+         **캐시가 있어도 새 파일을 먼저 읽는다.** `!STATE` 로 막아 두면
+         어제 캐시가 있는 날 오늘 점수를 안 읽고 어제 것을 그대로 보여 준다 —
+         이 시스템에서 가장 비싼 종류의 사고다. */
+      if(nearOK()){
+        prog('점수 불러오는 중 — 같은 폴더의 state.json');
+        try{ const fresh = await fetchStateNear();
+             STATE = fresh;
+             try{ localStorage.setItem(STATE_CACHE, JSON.stringify(STATE)); }catch(e){}
+        }catch(e){ /* 그대로 둔다 — 아래에서 캐시를 본다 */ }
+      }
+      if(!STATE) STATE = cachedState();
+      if(!STATE){
+        document.getElementById('s1kr').innerHTML =
+          `<div class="ph">점수 파일이 아직 없습니다.<br>
+           <span class="r-sub">monitor.py 를 딸깍하면 이 화면이 저절로 열리고 숫자가 찹니다.
+           이 화면을 직접 열었다면 위쪽 &lsquo;state.json 열기&rsquo;로 그 파일을 불러오세요.</span></div>`;
+        return;
+      }
+    }
+    renderState();
+  } finally {
+    progDone(); btn.disabled=false; document.getElementById('btnText').textContent='새로고침';
+  }
+}
+
+/* ── 설정 ──────────────────────────────────────────────────── */
+function saveKeys(){
+  ['stateUrl'].forEach(id=>{
+    const v=document.getElementById(id).value.trim();
+    putKey(id, v);
+  });
+  initKeys(); alert('저장했습니다.');
+}
+function clearKeys(){
+  ['stateUrl'].forEach(id=>{ putKey(id, ''); document.getElementById(id).value=''; });
+  initKeys();
+}
+// [v29.52] 서비스워커 등록. **http(s) 일 때만** 한다 — file:// 에서
+//   등록하면 예외가 나고, 그 예외가 boot() 를 멈추면 화면이 안 뜬다.
+//   숫자(.json)는 서비스워커가 캐시하지 않는다. sw.js 머리말 참고.
+function 앱등록(){
+  try{
+    if(!('serviceWorker' in navigator)) return;
+    if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }catch(e){ /* 등록 실패는 화면을 막지 않는다 */ }
+}
+
+function boot(){
+  initKeys();
+  initDrop();          // [v29.15] 드래그앤드롭. 정의만 하고 안 부르면 안 된다.
+  STATE = cachedState();
+  if(STATE) renderState();      // 캐시로 먼저 그려 둔다 — 빈 화면을 안 보여 준다.
+  /* [v29.39] **http 로 열렸으면 스스로 불러온다.** `monitor.py` 가 띄운
+     화면이 그 경우다. 사람이 버튼을 누를 일이 없어진다.
+     `file://` 로 직접 열었을 때는 부르지 않는다 — 반드시 실패하고,
+     그 실패를 '점수가 없다' 로 읽으면 엉뚱한 데를 고치게 된다. */
+  앱등록();
+  if(nearOK()) runAll();
+}
+function initKeys(){
+  ['stateUrl'].forEach(id=>{
+    document.getElementById(id).value=getKey(id);
+    const st=document.getElementById('stateSt');
+    if(st) st.textContent=getKey(id)?'저장됨':'없음';
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
