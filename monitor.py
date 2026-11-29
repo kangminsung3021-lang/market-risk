@@ -683,7 +683,49 @@ FRED_MAX_AGE = {'SP500': 10, 'VIXCLS': 10, 'T10Y2Y': 10, 'BAMLH0A0HYM2': 10,
                 #     표시용(과열 이익대비)이라 배분에 닿지 않지만,
                 #     **정상 상태가 매일 경보를 내면 진짜 경보가 묻힌다.**
                 'CP': 290}
-TD_MAX_AGE = 10          # 티커 종가. 주말·연휴 포함해 10일
+# [v29.55] **10 은 재지 않고 적은 숫자였다.** 측정한다.
+#   추세필터가 쓰는 티커(SPY·QQQ·EWY·VIXY)는 전부 미국 상장이므로
+#   미국 거래일 달력이 적용된다. us_spx 1970~2026 (14,281일) 에서
+#   앞 거래일과의 달력 간격은 1일 78.3% · 3일 18.2% · 4일 2.4% ·
+#   5일 2회, 최장 7일(2001-09-17 — 9·11 로 나흘 휴장).
+#   2010년 이후 최장은 5일이다. 실행일이 연휴 끝에 걸릴 수 있으니
+#   그 최장에 사흘을 더해 8 로 둔다.
+#
+#   **느슨한 한도가 왜 위험한가.** 캡은 전부 아니면 전무다.
+#   2거래일 묵은 종가로 캡을 내면 6.7% 의 날에 캡이 달라지고,
+#   달라질 때는 예외 없이 50%p 이상 통째로 뒤집혔다(미국 7,456일 측정).
+#   지수가 200일선 ±1% 안에 머문 날이 미국 7.3% · 한국 8.0% 다.
+#   그 구간에서는 하루치 종가가 배분 0% 와 90% 를 가른다.
+TD_MAX_AGE = 8
+
+# [v29.55] 묵은 정도와 경계 근접을 **같이** 본다. 둘 중 하나만으로는
+#   아무 말도 못 한다 — 경계에서 먼 날은 며칠 묵어도 캡이 안 바뀌고,
+#   경계에 있어도 종가가 오늘 것이면 그게 사실이다.
+TREND_NEAR = 0.01        # 200일선 대비 ±1% 를 경계로 본다 (측정: 7~8% 의 날)
+TREND_STALE_DAYS = 2     # 이틀 이상 묵은 종가
+
+
+def trend_thin(region):
+    """추세필터 입력이 묵었는데 지수가 200일선 경계에 있는가.
+
+    **배분을 바꾸지 않는다.** 바꾸려면 백테스트 근거가 필요하고,
+    '모르는 날에는 어제 배분을 유지한다' 는 규칙은 아직 근거가 없다.
+    여기서 하는 일은 사람에게 알리는 것뿐이다 — 이 시스템에서 가장
+    비싼 사고는 틀린 숫자가 아니라 **틀렸는데 정상처럼 보이는 숫자**다.
+    """
+    out = []
+    for s_ in (['SPY', 'QQQ'] if region == 'US' else ['EWY']):
+        d = F.get(s_)
+        if not d or d.get('vsMa200') is None:
+            continue
+        age = _age_days(d.get('date'))
+        if age is None or age < TREND_STALE_DAYS:
+            continue
+        if abs(d['vsMa200']) <= TREND_NEAR:
+            out.append('%s 종가가 %d일 묵었는데(기준 %s) 200일선 대비 %+.1f%% — '
+                       '경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 '
+                       '있습니다.' % (s_, age, d.get('date'), d['vsMa200'] * 100))
+    return out
 
 
 def _age_days(datestr):
@@ -2366,7 +2408,7 @@ def composite(region, s1c, s1b, s2, s2max, v4):
             'v4':round(v4 or 0),'s2s':round(s2s),'fx':fx}
 
 PTS=[(0,90),(20,70),(40,50),(60,20),(80,0),(100,0)]
-def two_day(prev_exec, prev_dir, target):
+def two_day(prev_exec, prev_dir, target, 새자료=True):
     """2일 확인 — **운영과 백테스트가 같이 쓰는 하나의 정의.**
 
     15%p 넘는 배분 변경은 **이틀 연속 같은 방향**일 때만 집행한다.
@@ -2383,6 +2425,20 @@ def two_day(prev_exec, prev_dir, target):
     둘이 달랐다. 근거로 쓴 숫자가 쓰는 규칙의 숫자가 아니었다(11-마).
     주석으로 "같다" 고 적는 것으로는 안 된다. 정의를 하나로 둔다.
     """
+    #  [v29.54] **같은 자료는 관측이 아니다.**
+    #    이 규칙은 '이틀 연속 같은 방향'을 본다. 그런데 운영은 달력
+    #    기준으로 매일 이력을 한 줄씩 쓴다. 토요일에 돌리면 금요일
+    #    종가가 그대로 들어오고, 금요일에 난 신호가 **같은 자료로**
+    #    이틀째가 되어 확인이 공짜로 성립한다. 거래일의 20.8% 가
+    #    앞 거래일과 3일 이상 떨어져 있고, 신호의 약 1/5 이 금요일에
+    #    난다. GitHub 이 매일 아침(주말 포함) 돌기 시작하면서 이 구멍이
+    #    실제로 열렸다.
+    #    백테스트는 거래일 격자에서 돌아 이 일이 없다 — 그래서 **근거로
+    #    쓴 숫자가 쓰는 규칙의 숫자가 아니게 된다**(11-마와 같은 병).
+    #    쟀더니 미국 8.63→8.29%, 한국 10.71→10.38%, 회전율 +10~13%.
+    #    확인은 **관측을 센다. 날짜를 세지 않는다.**
+    if not 새자료:
+        return prev_exec, prev_dir, (target if prev_dir else None)
     if abs(target - prev_exec) >= 15:
         d = -1 if target < prev_exec else 1
         if prev_dir == d:
@@ -2687,6 +2743,11 @@ def brief_trust(cards, fails):
         #  [v29.48] **'2일 확인 정상' 은 이력이 있어야 할 수 있는 말이다.**
         #    이력이 없거나 오래됐으면 확인은 성립하지 않았다. 그런데도
         #    아래 `if not bad` 가 '2일 확인 정상' 을 찍고 있었다.
+        for _t in (c.get('tthin') or []):
+            #  [v29.55] 수집 실패가 아니다. 받은 값이 오늘 것이 아닐 뿐인데,
+            #    하필 캡이 뒤집히는 자리에 서 있다는 뜻이다. 그래서
+            #    '배분 축 이상 없음' 을 찍지 못하게 bad 로 올린다.
+            bad.append('%s %s' % (lbl, _t))
         if c.get('no_hist'):
             bad.append('%s 이력이 없어 2일 확인을 건너뛰고 목표를 바로 반영했습니다. '
                        '같은 폴더에서 매일 돌려야 확인이 작동합니다.' % lbl)
@@ -2957,7 +3018,7 @@ def write_state_file(cards, hist, path=None):
     #    `대조_폴더전체.py` 3절이 이것으로 **'배관이 끊겼다' 와 '아직 안
     #    돌렸다' 를 가른다.** 안 올려서 사용자 PC 에서 그 절이 실패했다 —
     #    필드만 늘리고 번호를 안 올린 내 실수다(11-Q).
-    out = {'_source': 'market-monitor', '_schema': 5, 'version': VERSION,
+    out = {'_source': 'market-monitor', '_schema': 6, 'version': VERSION,
            'date': TODAY, 'generated': datetime.now(KST).isoformat(timespec='seconds'),
            'fails': list(FAILS),
            #  [v29.24] **화면이 실패를 한 줄로 쏟고 있었다.** 목적 문서 2-5 —
@@ -3013,6 +3074,10 @@ def write_state_file(cards, hist, path=None):
             'no_hist': c.get('no_hist', False),
             'prev_date': c.get('prev_date'),
             'trend_active': c['tactive'], 'trend_desc': c['tdesc'],
+            # [v29.55] 캡이 묵은 종가와 경계 위에 서 있는가. 빈 목록은
+            #   '괜찮다' 가 아니라 '해당 없음' 이다 — 둘을 같은 칸에 두지
+            #   않으려고 목록으로 싣는다.
+            'trend_thin': c.get('tthin') or [],
             'trend_rule': ('SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%'
                            if rg == 'US' else
                            'EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 '
@@ -3349,6 +3414,7 @@ def main():
         if ref:
             judge += ' (참고: ' + ', '.join(ref) + ' — 배분 미반영)'
         cap,tdesc,tactive = trend_filter(region)
+        tthin = trend_thin(region)
         target=min(alloc(comp),cap)
         # [v26 결측 가드] 핵심 지표가 완전 결측이면 위험이 과소평가된다.
         #   2026-07-31 실사고: VIXY(전일 붕괴점수의 42% 기여) 결측 → 붕괴 97→23으로
@@ -3488,8 +3554,25 @@ def main():
             # 어제가 없으면 적용 대상이 아니다 → 즉시 목표 반영.
             exec_a = target
         else:
+            #  [v29.54] 오늘 자료가 어제와 같은가. 이력에 남겨 둔 기준
+            #    종가(px)로 본다. 비거래일이면 같은 값이 그대로 온다.
+            #    px 가 한쪽이라도 없으면 **새 자료로 친다** — 모르면
+            #    멈추는 쪽이 아니라 평소대로 도는 쪽이 맞다. 이 장치는
+            #    주말을 거르려는 것이지 실행을 막으려는 것이 아니다.
+            _ref0 = F.get('SPY' if region == 'US' else 'EWY')
+            _px0 = round(_ref0['cur'], 2) if _ref0 else None
+            _새자료 = not (_px0 is not None and prev.get('px') is not None
+                           and _px0 == prev.get('px'))
             #  판정은 `two_day()` 하나다. 백테스트도 같은 함수를 부른다.
-            exec_a, pend_dir, pending = two_day(prev_exec, prev_dir, target)
+            exec_a, pend_dir, pending = two_day(prev_exec, prev_dir, target,
+                                                새자료=_새자료)
+            if not _새자료:
+                #  조용히 넘어가면 '왜 어제랑 똑같지' 가 된다. 적는다.
+                #  '2일확인' 이 들어가야 배분 관련으로 분류된다
+                #  (ALLOC_FAIL_HINTS). 배분이 안 움직인 이유니까 맞다.
+                FAILS.append(
+                    '2일확인:%s 오늘 시세가 어제와 같다(기준 종가 %s) — '
+                    '휴장일로 보고 확인을 진행하지 않았다' % (region, _px0))
         if core_missing:
             if exec_a > prev_exec:
                 exec_a = prev_exec       # 결측 상태의 매수 지시는 차단
@@ -3522,7 +3605,7 @@ def main():
         line='[%s] 점수 %.0f (신용 %s) | 추세필터 %s | 목표 %d%% → 실행 %d%%'%(
             lbl,comp,mode,'발동(%s, 캡%d%%)'%(tdesc,cap) if tactive else '정상',target,exec_a)
         mail_lines.append(line)
-        cards.append({'label':lbl,'region':region,'score':comp,'mode':mode,'tactive':tactive,'tdesc':tdesc,
+        cards.append({'label':lbl,'region':region,'score':comp,'mode':mode,'tactive':tactive,'tdesc':tdesc,'tthin':tthin,
             'axes_detail':[[nm,round(sc_,1),(None if rw is None else round(rw,3)),dt]
                            for nm,sc_,rw,dt in axes],
             'valuation':b.get('valuation'),

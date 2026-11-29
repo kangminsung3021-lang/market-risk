@@ -289,6 +289,17 @@ body{margin:0;background:var(--bg);color:var(--txt);font-size:13px;}
             발표지연·거래비용 반영. 이전 화면의 10.10% / -31.7% 는 산출 스크립트가 남아 있지 않아
             재현할 수 없었습니다.</div>
 
+          <div class="r-row"><span><b>운영이 쓰는 신호로 재면</b></span><b class="c-warn">8.92% / -30.1%</b></div>
+          <div class="r-why">위의 10.71% 는 <b>코스피 원화 지수</b>로 추세필터를 켠 숫자입니다.
+            그런데 운영은 <b>EWY</b> — 달러표시 미국 상장 ETF — 를 씁니다. 같은 구간
+            (2000-05~2026, 6,276 거래일)에서 두 신호의 캡이 <b>10.7% 의 날에 다릅니다</b>
+            (코스피 0%·EWY 100% 385일 / 반대 287일, 2000년 한 해에만 120일).</div>
+          <div class="r-why r-sub">[v29.55] 그래서 운영 신호로도 돌려 나란히 적습니다. 2000 닷컴 낙폭은
+            코스피 신호 -9.4% 대 EWY 신호 -30.1% 로 갈립니다 — 원화가 급락한 구간이라 EWY 가
+            먼저·세게 켜졌다 풀렸습니다. <b>배분을 정하는 숫자는 아래쪽입니다.</b>
+            위쪽은 신호를 코스피로 바꿀 때 기대할 값이고, 바꾸려면 일별 코스피 수집 경로를
+            먼저 붙여야 합니다.</div>
+
           <div class="r-row"><span>이 숫자가 두 번 바뀐 이유</span><b class="r-sub">감시를 넓힐 때마다</b></div>
           <div class="r-why">[v29.13] 10.87% / -36.2% 에서 또 바뀐 이유 — 엔진이 <b>매일 리밸런싱</b>으로
             수익률을 계산하면서 거래비용은 배분이 바뀔 때만 물리고 있었습니다. 운영 쪽으로 맞췄습니다.</div>
@@ -327,6 +338,17 @@ body{margin:0;background:var(--bg);color:var(--txt);font-size:13px;}
           <div class="r-row"><span><b>마디별 빈도</b></span><b class="r-sub">SPY 1997~2026</b></div>
           <div class="r-why">20점↑ 21% · 40점↑ 16% · 60점↑ 10% · 80점↑ 5%</div>
           <div class="r-why r-sub">리먼 100 &gt; 긴축 65 &gt; 평온 0. 눈금이 위기 크기를 나타냅니다.</div>
+
+          <div class="r-row"><span><b>축을 하나씩 꺼보면</b></span><b class="r-sub">미국 1997~2026 · 7,456일</b></div>
+          <div class="r-why">어느 축을 빼도 <b>최대낙폭은 -17.4% 에서 한 자리도 안 변합니다.</b>
+            미국에서 낙폭을 막는 일은 전부 추세필터가 합니다. 축은 위기의 깊이를 줄입니다 —
+            인플레를 빼면 2022 가 -6.6%→-11.0%, 자금시장을 빼면 2008 이 -0.6%→-6.9% 로 나빠집니다.</div>
+          <div class="r-why r-sub">[v29.55] <b>금융환경 축은 빼도 아무것도 바뀌지 않습니다</b>
+            (CAGR +0.02%p, 위기 네 개 낙폭 소수점까지 동일). 점수가 축의 <b>최댓값</b>이라서,
+            같은 신용·자금 경로를 재는 자금시장이 항상 먼저 100점을 쳐 가려집니다.
+            배분에서 빼지 않은 이유는 빼도 숫자가 좋아지지 않기 때문입니다 — 단순화일 뿐이고,
+            근거 없이 배분 경로를 건드리지 않습니다. 다만 <b>이 축이 지금까지 결과를 바꾼 적은
+            없습니다.</b></div>
 
           <div class="r-row"><span><b>배분 성과</b></span><b class="c-safe">8.63% / -17.4%</b></div>
           <div class="r-why">보유 90% 는 9.67% / -51.6%.</div>
@@ -480,6 +502,18 @@ let STATE = null;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// [v29.55] **없는 것과 0 은 다르다.** 자료를 못 받은 축과 평온해서 0 점인
+//   축이 똑같이 '0' 으로 보였다. 지키려고 만든 장치가 자료가 끊긴 날
+//   '안전함' 이라고 말하면 틀린 게 아니라 거짓말에 가깝다.
+//   **정의를 여기 하나만 둔다.** v29.55 를 쓰면서 나는 이것을 함수로
+//   뽑아 놓고도 다른 자리에 같은 조건을 손으로 한 번 더 적었다.
+//   그래서 함수를 망가뜨리는 돌연변이가 화면을 안 바꿔 살아남았다 —
+//   정의가 두 벌이면 감시는 한 벌만 지킨다(11-B·11-4 와 같은 병).
+//   미국전이는 raw 가 원래 없는 축이다(미국 점수를 그대로 받는다).
+//   그걸 미측정으로 적으면 매일 거짓 경고가 뜨고, 그러면 사람이
+//   경고를 무시하게 된다.
+const axUnmeasured = a => (a[2]==null && a[0]!=='미국전이');
+const axNum = a => axUnmeasured(a) ? '미측정' : Number(a[1]).toFixed(0);
 function safeTimeout(ms){ try{ return AbortSignal.timeout(ms);}catch(e){ return undefined; } }
 /* [v29.39] **저장소가 막혀 있어도 화면은 떠야 한다.**
    `localStorage` 는 읽기만 해도 예외를 던지는 자리가 있다 —
@@ -1025,6 +1059,12 @@ function mkReceipt(region, type){
         상위 5% 안에서도 향후 1년 수익은 플러스였고, 마이너스는 5년 기준에서 나옵니다.</div>
     </div>`;
   }
+  // [v29.55] **없는 것과 0 은 다르다.** 자료를 못 받은 축과 평온해서
+  //   0 점인 축이 화면에서 똑같이 '0' 으로 보였다. 지키려고 만든 장치가
+  //   자료가 끊긴 날 '안전함' 이라고 말하면 그건 틀린 게 아니라 거짓말에
+  //   가깝다. 점수를 찍는 자리는 전부 이 함수를 쓴다 — 자리마다 따로
+  //   판정하면 한 자리만 고쳐지고 나머지는 조용히 0 으로 남는다.
+  //   미국전이는 raw 가 원래 없는 축이다(미국 점수를 그대로 받는다).
   const rows = (mk.axes||[]).map(a=>{
     const [nm,sc,raw,dt]=a;
     const val = (raw==null||!AXIS_FMT[nm]) ? '—' : AXIS_FMT[nm](raw);
@@ -1057,7 +1097,7 @@ function mkReceipt(region, type){
     // 이 값이 언제 것인가. 없으면 어제 값인지 5년 전 값인지 화면에서 구분이 안 된다.
     const asof = (dt && dt.asof) ? ` <span class="r-sub">· ${esc(dt.asof)} 기준</span>` : '';
     return `<div class="r-row"><span><b>${esc(nm)}</b> <span class="r-sub">${esc(AXIS_LABEL[nm]||'')}</span></span>
-              <b class="${cCls(sc)}">${Number(sc).toFixed(0)}</b></div>
+              <b class="${cCls(sc)}">${axNum(a)}</b></div>
             <div class="r-why">${esc(val)} · ${rank}${asof}<br>${calc}</div>`;
   }).join('');
   const names=(mk.axes||[]).map(a=>a[0]).join(', ');
@@ -1069,17 +1109,25 @@ function mkReceipt(region, type){
     ${rows}
     <div class="r-row" style="border-top:2px solid var(--border);padding-top:9px;">
       <span><b>붕괴 점수</b></span>
-      <b class="${cCls(mk.crash)}">= max(${(mk.axes||[]).map(a=>Number(a[1]).toFixed(0)).join(', ')}) = ${Math.round(mk.crash)}</b></div>
+      <b class="${cCls(mk.crash)}">= max(${(mk.axes||[]).map(axNum).join(', ')}) = ${Math.round(mk.crash)}</b></div>
     ${best && best[1]>0 ? `<div class="r-why">${esc(best[0])} 축이 점수를 만들었습니다.</div>` : ''}
     ${(()=>{
       // [v29.12] max 는 최댓값 하나만 남기고 나머지를 버린다. 화면에는
       //   축별 점수가 다 나오지만, '몇 개가 동시에 켜졌는가' 는 한눈에
       //   안 보인다. 넷 중 하나만 켜진 것과 넷 다 켜진 것은 성격이 다르다.
       //   점수는 max 그대로 두고 이 사실만 덧붙인다.
-      const ax=(mk.axes||[]).filter(a=>a[0]!=='미국전이'||a[1]>0);
+      const ax0=(mk.axes||[]).filter(a=>a[0]!=='미국전이'||a[1]>0);
+      // 미측정 축은 '안 켜진 축' 이 아니다. 분모에서 빼고 아래에 따로 적는다.
+      const un=ax0.filter(axUnmeasured);
+      const ax=ax0.filter(a=>!axUnmeasured(a));
       const on=ax.filter(a=>Number(a[1])>0);
-      if(!on.length) return '';
-      return `<div class="r-row"><span>동시에 켜진 축</span><b class="${on.length>1?'c-warn':''}">${on.length} / ${ax.length}</b></div>
+      if(!on.length && !un.length) return '';
+      const unLine = un.length
+        ? `<div class="r-note c-warn">미측정 ${un.length}개: ${un.map(a=>esc(a[0])).join(' · ')}<br>
+          이 축은 0 점이 아니라 <b>재지 못했습니다.</b> 그만큼 붕괴 점수가 낮게 나옵니다.</div>`
+        : '';
+      if(!on.length) return unLine;
+      return unLine + `<div class="r-row"><span>동시에 켜진 축</span><b class="${on.length>1?'c-warn':''}">${on.length} / ${ax.length}</b></div>
         <div class="r-note">${on.map(a=>esc(a[0])+' '+Number(a[1]).toFixed(0)).join(' · ')}<br>
         점수는 최댓값 하나만 씁니다. 여러 축이 동시에 켜졌다는 사실은 점수에 안 담기므로 여기 따로 적습니다.</div>`;
     })()}
@@ -1235,7 +1283,7 @@ function mkAllocReceipt(region, type){
   }
 
   const cs = Math.round(mk.crash);
-  const axNums = (mk.axes||[]).map(a=>`${a[0]} ${Number(a[1]).toFixed(0)}`).join(', ');
+  const axNums = (mk.axes||[]).map(a=>`${a[0]} ${axNum(a)}`).join(', ');
   // 2일 확인이 오늘 무슨 일을 했는가. 규칙만 적고 판정을 안 적으면
   //   그 규칙이 오늘 걸렸는지 아닌지를 화면에서 알 수 없다.
   const gap = (mk.prev_exec==null) ? null : Math.abs(mk.exec - mk.prev_exec);
