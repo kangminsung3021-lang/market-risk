@@ -1,0 +1,402 @@
+# .github/workflows/monitor.yml
+#
+# 매일 자동 실행. 목적 문서의 "매일 자동"의 절반이 여기 있다.
+#
+# 설계에서 정한 것 넷 (새방_시작용 5-1 이 볼 것으로 지목한 그 넷):
+#
+#   1. history.json 을 커밋해 되돌려 넣는다.
+#      안 하면 2일 확인 규칙이 매일 리셋된다. 매 실행이 '이력 없는 첫
+#      실행'이 되어 15%p 넘는 변경이 확인 없이 즉시 실행된다. 이 규칙이
+#      막으려던 사고가 매일 재현된다. 그래서 커밋은 선택이 아니다.
+#      axis_obs(배분 축 원값 관측)도 여기 들어 있다. 커밋해야 시차가 쌓인다.
+#
+#   2. state.json 도 커밋한다.
+#      [v29.52] **raw URL 이야기는 이제 안 맞다.** 화면과 숫자를 같이
+#      GitHub Pages 로 올린다. 같은 자리에 있으니 화면이 `state.json` 을
+#      상대경로로 읽는다. 토큰이 필요 없다.
+#      저장소가 private 이면 Pages 도 private 이고, 그건 유료 요금제가
+#      필요하다. public 으로 두면 무료인데 **배분 숫자가 공개된다** —
+#      비밀(키)은 Secrets 에 있어 저장소에 없지만, 어느 날 주식을
+#      얼마나 들고 있는지는 보인다. 둘 중 어느 쪽인지는 사람이 고른다.
+#      state.json 자체에는 키가 없다. 지표 값과 배분뿐이다.
+#
+#   3. API 키는 Secrets 로만 받는다.
+#      monitor.py 의 LOCAL_KEYS 폴백은 v29.15 에서 비웠고, CI 에서는
+#      keys.txt 도 읽지 않는다. Secrets 이름을 틀리면 그 자리에서 멈춘다.
+#      아래 preflight 단계가 실행 전에 한 번 더 확인한다.
+#
+#   4. 실패했을 때 조용히 넘어가지 않는다.
+#      v29.15 부터 monitor.py 는 결측·점수무효·매수차단·대기버림이 있으면
+#      종료코드 1 을 낸다. 그래도 이 워크플로는 **state.json 을 직접 읽어
+#      한 번 더 판정한다.** 이유 둘 —
+#        (1) monitor.py 가 중간에 죽으면 그 판정 자체가 안 돈다.
+#        (2) monitor.py 는 자기가 만든 파일의 '날짜가 오늘인가'를 못 본다.
+#            같은 파일이 며칠째 그대로여도 스스로는 정상으로 끝난다.
+#      판정은 커밋 다음에 한다 — 먼저 기록을 남기고, 그 다음에 빨간불을
+#      켠다. 순서를 뒤집으면 실패한 날의 기록이 사라진다.
+#
+# 이 워크플로가 보지 않는 것:
+#   * 값이 맞는지. 수집이 성공했는지만 본다. 값의 이상은 묶기_캐시.py 의
+#     value_warnings 가 보고, 그건 캐시 쪽이라 여기서 안 돈다.
+#   * 배분이 옳은지. 규칙대로 계산됐는지는 테스트.py 가 본다.
+#   * 실제 매매. monitor 는 지시만 내리고 체결을 모른다.
+#   * 거래일. 매일 돈다. 휴장일에도 실행되어 기록이 남는다. 그게 2일 확인의
+#     날짜 간격 규칙(MAX_PEND_GAP_DAYS)이 전제하는 조건이다.
+#   * 시장 시간과의 정렬. 아래 cron 은 한국 장 마감 뒤·미국 장 마감 뒤를
+#     노린 것이지 정확한 정렬이 아니다. GitHub cron 은 수 분~수십 분 늦게
+#     돈다(공식 문서). 분 단위 정확도가 필요하면 이 방식은 맞지 않는다.
+
+name: 시장 위험도 모니터
+
+on:
+  schedule:
+    # [v29.37] **아침으로 옮겼다(사용자 지시).** UTC 기준.
+    #   23:00 UTC = 한국 08:00. 한국 장이 열리기 한 시간 전이다.
+    #
+    #   왜 이 시각인가 —
+    #     * 미국 장 마감은 한국 06:00(겨울) / 05:00(여름)이다. 두세 시간
+    #       뒤라 TwelveData 종가가 자리를 잡는다. 마감 직후에 돌리면
+    #       전일 종가를 못 받는 날이 생긴다.
+    #     * FRED 일별·주별 계열은 미국 영업시간(한국 22:00~06:00)에
+    #       갱신된다. 그 뒤다.
+    #     * 사람이 지시를 받고 그날 한국장에서 체결할 수 있다.
+    #       15:30 실행은 한국 장 마감 뒤라 체결이 하루 밀렸다.
+    #
+    #   **맞바꾼 것** — ECOS 당일 발표분이 하루 늦게 들어온다. 붕괴 축의
+    #   한국 계열은 발표지연이 이미 월 단위(경상수지 2개월 10일 · 주택
+    #   1개월)라 몇 시간 차이는 그 안에 들어간다. 환율은 전일 종가를
+    #   쓰므로 어느 쪽이든 같다. **배분 규칙은 하나도 안 바뀌었다.**
+    #
+    #   GitHub cron 은 수 분~수십 분 늦게 돈다(공식 문서). 08:00 정각이
+    #   아니라 08:00~08:40 사이에 온다고 보는 것이 맞다.
+    - cron: '0 23 * * *'
+  workflow_dispatch:        # 손으로도 돌릴 수 있게 둔다
+
+# 같은 시각에 두 번 돌면 history.json 커밋이 충돌한다. 하나만 돌린다.
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: write           # history.json / state.json 커밋
+  pages: write              # [v29.52] 폰에서 볼 화면을 Pages 로 올린다
+  id-token: write           # deploy-pages 가 요구한다
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # monitor.py 는 표준 라이브러리만 쓴다(새방_시작용 6절).
+      # 그래서 설치 단계가 없다. requirements.txt 가 생기면 여기 추가한다.
+
+      - name: 키 확인 (실행 전에 멈춘다)
+        env:
+          TD_KEY: ${{ secrets.TD_KEY }}
+          FRED_KEY: ${{ secrets.FRED_KEY }}
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+        run: |
+          # monitor.py 안에도 같은 검사가 있다. 여기서 한 번 더 하는 이유는
+          # 이름이 틀렸을 때 '무엇이 없는지'를 로그 맨 앞에 띄우기 위해서다.
+          # 값은 절대 찍지 않는다. 있는지 없는지만 본다.
+          missing=""
+          for k in TD_KEY FRED_KEY ECOS_KEY; do
+            if [ -z "${!k}" ]; then missing="$missing $k"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets 가 없습니다:$missing"
+            echo "저장소 Settings > Secrets and variables > Actions 에"
+            echo "이름 그대로 등록하십시오. 한 글자만 달라도 빈 값이 됩니다."
+            exit 1
+          fi
+          echo "Secrets 3개 확인됨 (값은 찍지 않습니다)"
+
+      - name: 메일 설정 확인 (반쪽이면 미리 말한다)
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          # [v29.37] 메일은 선택이다. **다만 반쪽은 선택이 아니라 실수다.**
+          #   한쪽만 등록하면 전에는 '메일 안 씀' 과 똑같이 조용히 넘어갔다.
+          #   매일 메일을 기다리는 사람에게 가장 나쁜 실패다.
+          #   여기서 멈추지는 않는다 — 점수는 기록되는 편이 낫다.
+          #   대신 로그 맨 앞과 state.json·화면에 같은 사실을 남긴다.
+          if [ -z "$MAIL_USER" ] && [ -z "$MAIL_PASS" ]; then
+            echo "::notice::메일 미설정 — 발송을 건너뜁니다. 알림은 이 워크플로의 실패 통지뿐입니다."
+          elif [ -z "$MAIL_USER" ] || [ -z "$MAIL_PASS" ]; then
+            echo "::warning::메일 설정이 반쪽입니다. MAIL_USER 와 MAIL_PASS 는 둘 다 있어야 합니다."
+          else
+            if [ -z "$MAIL_TO" ]; then
+              echo "::notice::MAIL_TO 가 없어 보내는 주소로 자기에게 보냅니다."
+            fi
+            echo "메일 설정 확인됨 (값은 찍지 않습니다)"
+          fi
+
+      - name: 실행
+        id: run
+        env:
+          TD_KEY: ${{ secrets.TD_KEY }}
+          FRED_KEY: ${{ secrets.FRED_KEY }}
+          ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          # 메일은 선택이다. 등록하지 않으면 발송만 건너뛰고 나머지는
+          #   그대로 돈다(monitor.py MAIL_ENABLED). **지금은 메일 없이
+          #   운영하는 것이 기본이다.** 그러면 GitHub 이 워크플로 실패 때
+          #   보내는 자체 알림이 유일한 푸시 통로가 된다.
+          #   저장소 Settings > Notifications 에서 그 알림이 켜져 있는지
+          #   반드시 확인할 것. 꺼져 있으면 알림이 하나도 없다.
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          # monitor.py 는 자기 폴더에 state.json / history.json 을 쓴다.
+          # 저장소 루트에서 돌려 그 자리에 남게 한다.
+          # [v29.39] `--no-ui` — Actions 에는 브라우저가 없고, 화면을 띄운 채
+          #   기다리면 작업이 안 끝난다. monitor 쪽에서 CI 환경변수로도
+          #   막지만, **여기서도 적어 둔다** — 왜 안 뜨는지가 이 파일에
+          #   보여야 다음 사람이 찾아 헤매지 않는다.
+          python monitor.py --no-ui
+        continue-on-error: true    # 여기서 죽어도 아래 커밋은 돈다
+
+      - name: 결과 파일 확인
+        run: |
+          # state.json 이 아예 안 만들어졌으면 커밋할 것이 없다.
+          # 그 사실 자체가 실패이므로 여기서 알린다.
+          if [ ! -f state.json ]; then
+            echo "::error::state.json 이 만들어지지 않았습니다. 실행이 중간에 죽었습니다."
+            exit 1
+          fi
+          ls -l state.json history.json || true
+
+      - name: 이력 커밋
+        # 실행이 실패해도 남은 기록은 커밋한다. 먼저 기록, 그 다음 판정.
+        if: always()
+        run: |
+          if [ ! -f state.json ]; then
+            echo "커밋할 파일이 없습니다."; exit 0
+          fi
+          git config user.name  "market-monitor"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f state.json history.json 2>/dev/null || git add -f state.json
+          if git diff --cached --quiet; then
+            echo "변경 없음."
+          else
+            git commit -m "monitor $(date -u +%Y-%m-%d)"
+            # 다른 실행이 먼저 밀었을 수 있다. 받아서 다시 얹는다.
+            # push 가 세 번 다 실패하면 **이력이 저장소에 안 남는다.**
+            #   그러면 다음 실행이 옛 history.json 을 받아 2일 확인이
+            #   리셋되고 axis_obs 도 안 쌓인다. 조용히 넘어가면 안 된다.
+            pushed=0
+            for i in 1 2 3; do
+              if git pull --rebase --autostash && git push; then
+                pushed=1; break
+              fi
+              echo "push 재시도 $i"
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::history.json 을 저장소에 밀어넣지 못했습니다."
+              echo "다음 실행이 옛 이력을 받아 2일 확인이 리셋됩니다."
+              exit 1
+            fi
+          fi
+
+      - name: 실패 판정 (종료코드로는 알 수 없다)
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          st = json.load(open('state.json', encoding='utf-8'))
+          bad = []
+          note = []
+
+          # [v29.19] **배분 무관 실패로 매일 빨간불을 켜지 않는다.**
+          #   지금 state.json 의 fails 는 `FRED:PCEPILFE`·`FRED:UMCSENT`
+          #   두 건이고 둘 다 표시용 지표다. 갈라 놓지 않으면 이 워크플로는
+          #   **첫날부터 매일 빨간불**이 된다. 메일 없이 운영하므로 남는
+          #   푸시 통로는 GitHub 의 워크플로 실패 알림 하나뿐인데, 그것이
+          #   첫날부터 소음이 되면 진짜 실패가 왔을 때 구분이 안 된다.
+          #   인수인계 11-0 이 콘솔에서 같은 문제를 고쳤고, 화면과 이곳은
+          #   안 고쳐져 있었다.
+          #   **목록을 여기 다시 적지 않는다.** monitor.py 의 상수를 그대로
+          #   읽는다. 여기 적으면 같은 목록이 세 곳이 된다.
+          sys.path.insert(0, '.')
+          import monitor
+          fails = st.get('fails') or []
+          f_alloc = [f for f in fails if monitor.alloc_related(f)]
+          f_minor = [f for f in fails if not monitor.alloc_related(f)]
+          if f_alloc:
+              bad.append('배분 축 수집 실패 %d건: %s'
+                         % (len(f_alloc), '; '.join(f_alloc[:5])))
+          if f_minor:
+              note.append('(참고) 배분과 무관한 수집 실패 %d건: %s'
+                          % (len(f_minor), '; '.join(f_minor[:5])))
+
+          for rg in ('US', 'KR'):
+              mk = (st.get('markets') or {}).get(rg) or {}
+              if mk.get('score_invalid'):
+                  bad.append('%s 점수 무효 — 배분을 신뢰할 수 없다' % rg)
+              cm = mk.get('core_missing') or []
+              if cm:
+                  bad.append('%s 붕괴 축 결측: %s' % (rg, ', '.join(cm)))
+              if mk.get('pend_stale'):
+                  bad.append('%s 2일 확인 대기를 버렸다 (직전 실행 %s일 전). '
+                             '매일 돌고 있다면 이 줄이 뜨면 안 된다.'
+                             % (rg, mk.get('pend_gap')))
+
+          # [v29.37] 이 키는 v29.15 부터 여기서 읽고 있었지만 **monitor.py 가
+          #   쓰지 않아 죽은 가지였다.** 이제 실제로 채워진다.
+          mail = st.get('mail') or {}
+          if mail.get('status') == 'failed':
+              bad.append('메일 발송 실패: %s' % mail.get('error'))
+          if mail.get('status') == 'misconfigured':
+              bad.append('메일 설정이 반쪽이다: %s' % mail.get('error'))
+
+          # 신선도 — 오늘 날짜로 만들어졌는가.
+          #   같은 파일이 며칠째 그대로면 실행이 도는 것처럼 보여도
+          #   내용이 안 바뀌고 있는 것이다.
+          import datetime
+          today = datetime.datetime.now(datetime.timezone(
+              datetime.timedelta(hours=9))).strftime('%Y-%m-%d')
+          if st.get('date') and st['date'] != today:
+              bad.append('state.json 날짜가 %s 다 (오늘 %s). 갱신되지 않았다.'
+                         % (st['date'], today))
+
+          # [v29.15] **메일 없이 운영하는 것이 지금의 기본이다.**
+          #   그러면 남는 푸시 알림은 GitHub 이 워크플로 실패 때 보내는
+          #   자체 메일뿐이다. 성공한 날은 아무 통지가 없다. 그래서
+          #   실행 페이지에서 한눈에 읽히게 요약을 남긴다. 사람이
+          #   Actions 탭만 열어도 오늘 배분을 알 수 있어야 한다.
+          # [v29.38] **브리핑을 맨 위에 그대로 싣는다.** monitor.py 가 만든
+          #   문장을 그대로 쓴다. 여기서 다시 쓰면 메일과 Actions 가 언젠가
+          #   다르게 말한다 — 같은 것을 두 곳에서 만드는 병이다.
+          br = st.get('briefing') or {}
+          lines = ['## %s' % st.get('date', '?'), '']
+          if br.get('head'):
+              lines += ['> **%s**' % br['head'], '']
+              for _t, _ls in (br.get('sections') or []):
+                  lines.append('**%s**' % _t)
+                  lines += ['- ' + _l for _l in _ls]
+                  lines.append('')
+              print('[브리핑] %s' % br['head'])
+          else:
+              # 브리핑이 없는 state 는 옛 monitor 가 만든 것이다. 숨기지 않는다.
+              lines += ['_브리핑 없음 — 옛 monitor.py 로 만든 state.json 입니다._', '']
+          lines += ['| | 목표 | 실행 | 붕괴 | 결측 |',
+                    '|---|---|---|---|---|']
+          for rg in ('US', 'KR'):
+              mk = (st.get('markets') or {}).get(rg) or {}
+              print('%s  목표 %s%%  실행 %s%%  붕괴 %s' %
+                    (rg, mk.get('target'), mk.get('exec'), mk.get('crash')))
+              lines.append('| %s | %s%% | **%s%%** | %s | %s |'
+                           % (rg, mk.get('target'), mk.get('exec'),
+                              mk.get('crash'),
+                              ', '.join(mk.get('core_missing') or []) or '-'))
+          # 실행 배분이 어제와 달라졌으면 눈에 띄게 적는다. 돈이 움직이는 날이다.
+          moved = []
+          for rg in ('US', 'KR'):
+              mk = (st.get('markets') or {}).get(rg) or {}
+              if mk.get('prev_exec') is not None and mk.get('prev_exec') != mk.get('exec'):
+                  moved.append('%s %s%% → %s%%' % (rg, mk['prev_exec'], mk['exec']))
+          if moved:
+              lines += ['', '### 배분 변경 — ' + ' / '.join(moved)]
+              print('::notice::배분 변경 %s' % ' / '.join(moved))
+          # [v29.37] 메일을 켜면 이 줄이 거짓말이 된다. 상태를 보고 적는다.
+          _ms = mail.get('status')
+          if _ms == 'sent':
+              lines += ['', '메일 발송됨(%s명). 받은 메일과 이 표가 같은 값입니다.' % mail.get('to', 1)]
+          elif _ms == 'failed':
+              lines += ['', '**메일이 안 갔습니다.** 점수는 기록됐습니다. 대시보드로 확인하십시오.']
+          elif _ms == 'misconfigured':
+              lines += ['', '**메일 설정이 반쪽이라 보내지 못했습니다.** Secrets 를 확인하십시오.']
+          else:
+              lines += ['', '메일 알림 없음. 이 표와 대시보드로만 확인합니다.']
+          if bad:
+              lines += ['', '### 이상 %d건' % len(bad)] + ['- ' + b for b in bad]
+          # 배분 무관 실패는 **지우지 않는다.** 빨간불만 안 켠다.
+          #   조용히 없애면 그것도 이 프로젝트가 금지한 '결측을 안전으로
+          #   표시하는 것'이다. 요약에는 남아 사람이 볼 수 있어야 한다.
+          if note:
+              lines += ['', '### 참고 %d건 (배분 무관)' % len(note)] + ['- ' + b for b in note]
+              for b in note:
+                  print('::notice::%s' % b)
+          _sum = os.environ.get('GITHUB_STEP_SUMMARY')
+          if _sum:
+              with open(_sum, 'a', encoding='utf-8') as f:
+                  f.write('\n'.join(lines) + '\n')
+
+          if bad:
+              for b in bad:
+                  print('::error::%s' % b)
+              sys.exit(1)
+          print('이상 없음.')
+          PY
+
+      # ── [v29.52] 폰 홈화면 앱 ─────────────────────────────────
+      #   사용자 지시: "어플로 바꿔줄래" → 휴대폰에서 아침에 확인.
+      #   별도 서버도 앱스토어도 쓰지 않는다. **이미 매일 돌고 있는
+      #   이 워크플로가 화면까지 올린다.** 폰에서는 홈화면 아이콘을
+      #   누르면 그날 브리핑이 뜬다.
+      #
+      #   화면 파일 이름이 한글이라 URL 이 지저분해진다. 올릴 때만
+      #   `index.html` 로 복사한다 — **원본 이름은 안 바꾼다.** 감시
+      #   여럿이 그 이름을 보고 있고, 이름을 바꾸면 그쪽이 다 깨진다.
+      - name: 폰용 화면 꾸리기
+        if: always()
+        run: |
+          set -e
+          rm -rf _site && mkdir -p _site
+          cp 시장_분석_대시보드_v29_15.html _site/index.html
+          cp manifest.webmanifest sw.js icon-192.png icon-512.png icon-180.png _site/
+          # 숫자. 없으면 올리지 않는다 — 빈 파일을 올리면 화면이
+          # '자료 없음' 이 아니라 '0' 을 그릴 위험이 있다.
+          for f in state.json history.json; do
+            [ -f "$f" ] && cp "$f" _site/ || echo "::warning::$f 이 없어 빼고 올립니다"
+          done
+          # Jekyll 이 밑줄로 시작하는 파일을 숨긴다. 끈다.
+          touch _site/.nojekyll
+          ls -l _site
+
+      - name: 화면 올리기 (아티팩트)
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: state.json 을 아티팩트로도 남긴다
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: state-${{ github.run_number }}
+          path: |
+            state.json
+            history.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  # 올린 화면을 실제 주소에 붙인다. 별도 작업으로 나누는 것은
+  # deploy-pages 가 요구하는 모양이다.
+  deploy:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    # Pages 배포는 저장소에 하나만 돈다. 위 monitor 그룹과 따로 둔다.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: 배포
+        id: pages
+        uses: actions/deploy-pages@v4
