@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-04",
- "generated": "2026-12-04T18:52:26+09:00",
+ "generated": "2026-12-04T19:06:17+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -306,7 +306,7 @@
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
     "pct": 95.0,
-    "raw": 0.3831,
+    "raw": 0.3829,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -788,12 +788,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1323.2271,
-   "rsi": 36.7,
-   "zRet": -0.74,
+   "cur": 1322.5515,
+   "rsi": 35.8,
+   "zRet": -0.8,
    "zVol": -0.96,
-   "fromHigh": -0.1515,
-   "vsMa200": -0.0647
+   "fromHigh": -0.1519,
+   "vsMa200": -0.0652
   }
  ],
  "limits": {
