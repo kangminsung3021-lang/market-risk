@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-08",
- "generated": "2026-12-08T16:01:59+09:00",
+ "generated": "2026-12-08T16:26:32+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -274,7 +274,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 66.0,
-    "raw": 0.1158,
+    "raw": 0.1155,
     "base": "2001-08~2026-09",
     "n": 6276
    }
@@ -306,7 +306,7 @@
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
     "pct": 92.0,
-    "raw": 0.3105,
+    "raw": 0.3087,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -326,7 +326,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 96.0,
-    "raw": 0.4563,
+    "raw": 0.456,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -754,7 +754,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 3.25,
-   "asof": "20261205"
+   "asof": "20261206"
   },
   {
    "src": "ECOS",
@@ -860,12 +860,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1322.03,
-   "rsi": 40.9,
-   "zRet": 0.37,
+   "cur": 1320.3391,
+   "rsi": 38.8,
+   "zRet": 0.22,
    "zVol": -0.76,
-   "fromHigh": -0.1523,
-   "vsMa200": -0.063
+   "fromHigh": -0.1533,
+   "vsMa200": -0.0642
   }
  ],
  "limits": {
