@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-12",
- "generated": "2026-12-12T19:55:04+09:00",
+ "generated": "2026-12-12T20:43:33+09:00",
  "fails": [
   "FRED:RSXFS(72일 경과, 한도 70)"
  ],
@@ -936,11 +936,11 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1325.8592,
-   "rsi": 46.5,
-   "zRet": 1.2,
+   "cur": 1325.7651,
+   "rsi": 46.4,
+   "zRet": 1.19,
    "zVol": -0.57,
-   "fromHigh": -0.1498,
+   "fromHigh": -0.1499,
    "vsMa200": -0.0578
   }
  ],
