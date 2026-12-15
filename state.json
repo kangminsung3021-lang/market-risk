@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-15",
- "generated": "2026-12-15T23:32:41+09:00",
+ "generated": "2026-12-15T23:55:17+09:00",
  "fails": [
   "FRED:RSXFS(75일 경과, 한도 70)"
  ],
@@ -106,14 +106,14 @@
    "no_hist": false,
    "prev_date": "2026-12-14",
    "trend_active": true,
-   "trend_desc": "전지수 200일선 하회: EWY -26.5%↓",
+   "trend_desc": "전지수 200일선 하회: EWY -27.0%↓",
    "trend_thin": [],
    "trend_rule": "EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
-   "px": 121.03
+   "px": 120.24
   },
   "US": {
    "crash": 0,
@@ -195,14 +195,14 @@
    "no_hist": false,
    "prev_date": "2026-12-14",
    "trend_active": true,
-   "trend_desc": "전지수 200일선 하회: SPY -4.6%↓, QQQ -7.0%↓",
+   "trend_desc": "전지수 200일선 하회: SPY -5.0%↓, QQQ -7.4%↓",
    "trend_thin": [],
    "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점).",
-   "px": 701.35
+   "px": 698.77
   }
  },
  "briefing": {
@@ -220,10 +220,10 @@
     [
      "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: EWY -26.5%↓",
+     "   추세필터: 전지수 200일선 하회: EWY -27.0%↓",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: SPY -4.6%↓, QQQ -7.0%↓"
+     "   추세필터: 전지수 200일선 하회: SPY -5.0%↓, QQQ -7.4%↓"
     ]
    ],
    [
@@ -268,7 +268,7 @@
     "axis": "가격 선행",
     "why": "주가가 벌어들이는 것보다 앞서갔나",
     "pct": 86.0,
-    "raw": 1.5868,
+    "raw": 1.584,
     "base": "1971-02~2026-09",
     "n": 14018
    },
@@ -278,7 +278,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 72.0,
-    "raw": 0.1573,
+    "raw": 0.1557,
     "base": "2001-08~2026-09",
     "n": 6276
    }
@@ -310,7 +310,7 @@
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
     "pct": 91.0,
-    "raw": 0.2874,
+    "raw": 0.2853,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -358,7 +358,7 @@
     "crash": 0,
     "bubble": 0,
     "exec": 0,
-    "px": 701.35
+    "px": 698.77
    },
    {
     "date": "2026-12-14",
@@ -504,7 +504,7 @@
     "crash": 0,
     "bubble": 100,
     "exec": 0,
-    "px": 121.03
+    "px": 120.24
    },
    {
     "date": "2026-12-14",
@@ -729,8 +729,8 @@
    "code": "VIXCLS",
    "url": "https://fred.stlouisfed.org/series/VIXCLS",
    "used": false,
-   "cur": 23.25,
-   "asof": "2026-12-11"
+   "cur": 24.61,
+   "asof": "2026-12-14"
   },
   {
    "src": "FRED",
@@ -938,12 +938,12 @@
    "url": "https://finance.yahoo.com/quote/QQQ",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 638.37,
-   "rsi": 43.2,
-   "zRet": -0.23,
+   "cur": 635.5,
+   "rsi": 42.1,
+   "zRet": -0.35,
    "zVol": 1.13,
-   "fromHigh": -0.1597,
-   "vsMa200": -0.07
+   "fromHigh": -0.1634,
+   "vsMa200": -0.0741
   },
   {
    "sym": "SPY",
@@ -951,12 +951,12 @@
    "url": "https://finance.yahoo.com/quote/SPY",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 701.345,
-   "rsi": 36.6,
-   "zRet": -1.09,
+   "cur": 698.77,
+   "rsi": 35.0,
+   "zRet": -1.23,
    "zVol": 1.19,
-   "fromHigh": -0.0998,
-   "vsMa200": -0.0464
+   "fromHigh": -0.1031,
+   "vsMa200": -0.0499
   },
   {
    "sym": "VIXY",
@@ -964,12 +964,12 @@
    "url": "https://finance.yahoo.com/quote/VIXY",
    "role": "표시용",
    "used": false,
-   "cur": 21.33,
-   "rsi": 54.1,
-   "zRet": 0.48,
+   "cur": 21.52,
+   "rsi": 54.8,
+   "zRet": 0.56,
    "zVol": 0.71,
-   "fromHigh": -0.4421,
-   "vsMa200": -0.059
+   "fromHigh": -0.4371,
+   "vsMa200": -0.0507
   },
   {
    "sym": "EWY",
@@ -977,12 +977,12 @@
    "url": "https://finance.yahoo.com/quote/EWY",
    "role": "축: 한국 추세필터",
    "used": true,
-   "cur": 121.03,
-   "rsi": 35.1,
-   "zRet": -1.97,
+   "cur": 120.24,
+   "rsi": 34.7,
+   "zRet": -2.04,
    "zVol": 0.79,
-   "fromHigh": -0.4479,
-   "vsMa200": -0.265
+   "fromHigh": -0.4515,
+   "vsMa200": -0.2698
   },
   {
    "sym": "USD/KRW",
@@ -990,12 +990,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1341.5072,
-   "rsi": 61.6,
-   "zRet": 1.0,
+   "cur": 1339.3603,
+   "rsi": 60.0,
+   "zRet": 0.83,
    "zVol": -0.58,
-   "fromHigh": -0.1398,
-   "vsMa200": -0.0449
+   "fromHigh": -0.1411,
+   "vsMa200": -0.0464
   }
  ],
  "limits": {
