@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-18",
- "generated": "2026-12-18T08:20:16+09:00",
+ "generated": "2026-12-18T09:18:31+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -305,7 +305,7 @@
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
     "pct": 86.0,
-    "raw": 0.2205,
+    "raw": 0.2203,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -325,7 +325,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 95.0,
-    "raw": 0.4,
+    "raw": 0.4001,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -987,12 +987,12 @@
    "url": "https://finance.yahoo.com/quote/QQQ",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 667.554,
+   "cur": 667.39,
    "rsi": 53.3,
-   "zRet": 1.84,
+   "zRet": 1.83,
    "zVol": 1.05,
-   "fromHigh": -0.1212,
-   "vsMa200": -0.028
+   "fromHigh": -0.1215,
+   "vsMa200": -0.0283
   },
   {
    "sym": "SPY",
@@ -1013,12 +1013,12 @@
    "url": "https://finance.yahoo.com/quote/VIXY",
    "role": "표시용",
    "used": false,
-   "cur": 19.44,
-   "rsi": 47.1,
+   "cur": 19.46,
+   "rsi": 47.2,
    "zRet": -1.21,
    "zVol": 0.56,
-   "fromHigh": -0.4915,
-   "vsMa200": -0.1393
+   "fromHigh": -0.491,
+   "vsMa200": -0.1385
   },
   {
    "sym": "EWY",
@@ -1039,12 +1039,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1339.8701,
-   "rsi": 55.6,
-   "zRet": 1.08,
+   "cur": 1336.7883,
+   "rsi": 53.3,
+   "zRet": 0.84,
    "zVol": 1.16,
-   "fromHigh": -0.1408,
-   "vsMa200": -0.0444
+   "fromHigh": -0.1428,
+   "vsMa200": -0.0466
   }
  ],
  "limits": {
