@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-19",
- "generated": "2026-12-19T08:20:06+09:00",
+ "generated": "2026-12-19T09:11:03+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -109,7 +109,7 @@
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
-   "px": 125.39
+   "px": 125.38
   },
   "US": {
    "crash": 0,
@@ -191,14 +191,14 @@
    "no_hist": false,
    "prev_date": "2026-12-18",
    "trend_active": true,
-   "trend_desc": "전지수 200일선 하회: SPY -1.2%↓, QQQ -1.4%↓",
+   "trend_desc": "전지수 200일선 하회: SPY -1.2%↓, QQQ -1.3%↓",
    "trend_thin": [],
    "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점).",
-   "px": 727.31
+   "px": 727.39
   }
  },
  "briefing": {
@@ -219,7 +219,7 @@
      "   추세필터: 전지수 200일선 하회: EWY -23.8%↓",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: SPY -1.2%↓, QQQ -1.4%↓"
+     "   추세필터: 전지수 200일선 하회: SPY -1.2%↓, QQQ -1.3%↓"
     ]
    ],
    [
@@ -353,7 +353,7 @@
     "crash": 0,
     "bubble": 1,
     "exec": 0,
-    "px": 727.31
+    "px": 727.39
    },
    {
     "date": "2026-12-18",
@@ -535,7 +535,7 @@
     "crash": 0,
     "bubble": 100,
     "exec": 0,
-    "px": 125.39
+    "px": 125.38
    },
    {
     "date": "2026-12-18",
@@ -1005,12 +1005,12 @@
    "url": "https://finance.yahoo.com/quote/QQQ",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 677.8,
-   "rsi": 56.1,
-   "zRet": 1.87,
+   "cur": 677.9,
+   "rsi": 56.2,
+   "zRet": 1.88,
    "zVol": 1.25,
-   "fromHigh": -0.1078,
-   "vsMa200": -0.0136
+   "fromHigh": -0.1076,
+   "vsMa200": -0.0134
   },
   {
    "sym": "SPY",
@@ -1018,12 +1018,12 @@
    "url": "https://finance.yahoo.com/quote/SPY",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 727.31,
-   "rsi": 51.4,
-   "zRet": 1.53,
+   "cur": 727.39,
+   "rsi": 51.5,
+   "zRet": 1.54,
    "zVol": 1.37,
-   "fromHigh": -0.0665,
-   "vsMa200": -0.0117
+   "fromHigh": -0.0664,
+   "vsMa200": -0.0115
   },
   {
    "sym": "VIXY",
@@ -1031,12 +1031,12 @@
    "url": "https://finance.yahoo.com/quote/VIXY",
    "role": "표시용",
    "used": false,
-   "cur": 18.48,
-   "rsi": 44.2,
-   "zRet": -1.32,
+   "cur": 18.45,
+   "rsi": 44.1,
+   "zRet": -1.33,
    "zVol": 0.63,
-   "fromHigh": -0.5166,
-   "vsMa200": -0.1797
+   "fromHigh": -0.5174,
+   "vsMa200": -0.181
   },
   {
    "sym": "EWY",
@@ -1044,12 +1044,12 @@
    "url": "https://finance.yahoo.com/quote/EWY",
    "role": "축: 한국 추세필터",
    "used": true,
-   "cur": 125.39,
+   "cur": 125.38,
    "rsi": 40.0,
    "zRet": -1.13,
    "zVol": 1.71,
    "fromHigh": -0.428,
-   "vsMa200": -0.2381
+   "vsMa200": -0.2382
   },
   {
    "sym": "USD/KRW",
@@ -1057,12 +1057,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1343.915,
-   "rsi": 58.2,
-   "zRet": 1.41,
+   "cur": 1343.5592,
+   "rsi": 58.0,
+   "zRet": 1.39,
    "zVol": 1.12,
-   "fromHigh": -0.1382,
-   "vsMa200": -0.0409
+   "fromHigh": -0.1385,
+   "vsMa200": -0.0412
   }
  ],
  "limits": {
