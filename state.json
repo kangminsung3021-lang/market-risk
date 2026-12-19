@@ -3,7 +3,7 @@
  "_schema": 6,
  "version": "v29.15",
  "date": "2026-12-19",
- "generated": "2026-12-19T09:11:03+09:00",
+ "generated": "2026-12-19T10:02:43+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -1057,12 +1057,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1343.5592,
-   "rsi": 58.0,
-   "zRet": 1.39,
+   "cur": 1344.1048,
+   "rsi": 58.3,
+   "zRet": 1.43,
    "zVol": 1.12,
-   "fromHigh": -0.1385,
-   "vsMa200": -0.0412
+   "fromHigh": -0.1381,
+   "vsMa200": -0.0408
   }
  ],
  "limits": {
