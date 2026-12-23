@@ -3,3 +3,9 @@ keys.txt
 시장.py
 *.이전
 *_결과.txt
+__pycache__/
+*.pyc
+.env
+.env.*
+# 실제 보유 비중이 들어간다. 공개 저장소에 올릴지는 사람이 정한다.
+compliance.jsonl

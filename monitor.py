@@ -1,27 +1,43 @@
 # -*- coding: utf-8 -*-
 """
-시장 위기 모니터 v1.0 — 대시보드 v24 로직의 서버 이식판
-- GitHub Actions에서 매 영업일 미국 장마감 후 실행
-- 점수 계산 → history.json 기록(저장소 커밋) → 조건 충족 시 이메일 발송
-- 점수 로직은 HTML 대시보드 v24와 동일 (5일 z, 추세필터 US 전량이탈/KR 캡20,
-  배분 곡선 60점 급감형, 15%p 밴드, 가중 0.55/0.10/0.35)
+시장 위험 모니터 — 미국·한국 주식 비중을 매일 정하는 자산배분 모니터.
 
-메일 발송 조건:
-  1) 실행 배분 변경 (밴드 15%p 초과) — 리밸런싱 지시
-  2) 종합점수 60 상향 돌파 / 추세필터 상태 변화 / severe 모드 진입
-  3) 핵심 데이터 결측 (그날 1회)
-  4) 월요일 정기 요약 (시스템 생존 확인용 하트비트)
+목적:
+  붕괴 위험이 커질 때 주식 비중을 줄이고, 평온할 때 되돌리는 규칙을
+  사람이 감정으로 바꾸지 못하게 고정하는 것. 매매 체결은 하지 않고
+  지시(목표·실행 배분)만 낸다.
+
+방식:
+  - 배분을 정하는 것은 붕괴 점수 하나다 (미국 3축·한국 4축의 최댓값,
+    전체 역사 백분위 고정 눈금). 거품·과열·경기체력·선행경보는
+    화면 표시 전용이며 배분에 넣지 않는다.
+  - 점수 → 배분 곡선에 200일선 추세필터 캡을 씌우고, 15%p 넘는
+    변경은 같은 방향 이틀 연속(2일 확인)일 때만 집행한다.
+  - 핵심 자료가 결측이면 매수 방향을 차단하고, 점수가 성립하지
+    않으면 지시 없이 직전 배분을 유지한다. 결측을 '평온'으로
+    읽지 않는 것이 이 프로그램의 핵심 안전 규칙이다.
+  - 산출물: history.json(2일 확인 입력), state.json(대시보드 단일
+    출처), 아침 브리핑(콘솔·메일·Actions 요약 공통 문장).
+  - GitHub Actions 하루 4회 실행 또는 로컬 더블클릭 실행.
+    같은 날 같은 내용의 메일은 다시 보내지 않는다.
 """
-import os, io, json, time, math, smtplib, ssl, sys, bisect
+import os, io, json, time, math, smtplib, ssl, sys, bisect, hashlib
 import urllib.request, urllib.parse
 from email.mime.text import MIMEText
 from email.header import Header
 from datetime import datetime, timezone, timedelta
 
+# 규칙 파라미터와 배분 판정은 rules.py 한 곳에만 둔다. 운영과 백테스트가
+# 같은 함수를 써야 검증한 규칙과 실제 지시가 갈라지지 않는다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rules import (RULES, alloc_from_score, apply_hysteresis, decide,
+                   percentile_of, pct_score, trend_cap_from_signals)
+import compliance as compliance_log
+
 # [v29] 더블클릭 실행 대비.
 #   1) 윈도우 콘솔은 기본이 cp949라 한글이 깨진다
 #   2) 키를 os.environ[...]로 바로 읽으면 KeyError로 즉시 죽는다.
-#      로컬 테스트에서는 keys.txt 로도 넣을 수 있게 한다.
+#      키는 환경변수로만 받는다.
 #   3) 경로가 상대경로면 실행 위치에 따라 history.json 이 엉뚱한 곳에 생긴다
 for _s in ('stdout', 'stderr'):
     # [v29.4] stderr 도 같이 바꾼다. 오류가 났을 때 traceback 이 한글을 담고 있으면
@@ -39,73 +55,20 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOUBLE_CLICK = not sys.stdin.isatty() if hasattr(sys.stdin, 'isatty') else False
 
 
-# ── 로컬 실행용 키 ──────────────────────────────────────────────
-#   [v29.15] 여기 있던 TD/FRED/ECOS 키 세 개를 지웠다.
-#
-#   왜 지웠나:
-#     대화에 평문으로 노출된 키였고(인수인계 11-8), 이 파일을 저장소에
-#     올리는 순간 커밋 이력에 영구히 남는다. 저장소를 나중에 private 로
-#     바꿔도 이미 올라간 이력은 남는다. 코드에 키를 두면 언젠가는 샌다.
-#
-#     그리고 폴백이 있으면 Actions 에서 Secrets 를 빼먹어도 조용히
-#     성공한다. 없어야 그 자리에서 멈춘다.
-#
-#   로컬에서 돌리려면 이 파일 옆에 `keys.txt` 를 만든다:
-#     TD_KEY=...
-#     FRED_KEY=...
-#     ECOS_KEY=...
-#     MAIL_USER=보내는주소@gmail.com     (선택)
-#     MAIL_PASS=앱비밀번호               (선택)
-#     MAIL_TO=받는주소@gmail.com         (선택)
-#   `.gitignore` 가 keys.txt 를 제외한다. 저장소에 올라가지 않는다.
-#
-#   ※ 지웠다고 옛 키가 안전해지지 않는다. 세 곳에서 **재발급**해야 한다.
-#      TwelveData / FRED(stlouisfed) / ECOS(한국은행).
-LOCAL_KEYS = {}
+# ── 비밀정보 ─────────────────────────────────────────────────────
+#   API 키와 메일 비밀번호는 환경변수로만 받는다. 코드, keys.txt,
+#   설정 파일, CLI 인자에는 넣지 않는다. 파일에 둔 비밀은 저장소·백업·
+#   화면 공유를 거치며 새기 쉽고, 폴백이 있으면 CI Secrets 누락도
+#   조용히 성공으로 읽힌다.
+#   필요한 이름: TD_KEY, FRED_KEY, ECOS_KEY
+#   선택 이름: MAIL_USER, MAIL_PASS, MAIL_TO
+#   옛 키가 평문으로 노출된 적이 있으면 환경변수로 옮기는 것만으로
+#   안전해지지 않는다. 발급처에서 재발급해야 한다.
 
 
 def _in_ci():
-    """GitHub Actions 등 자동 실행 환경인가.
-
-    [v29.15] CI 에서는 LOCAL_KEYS 도 keys.txt 도 쓰지 않는다.
-
-    왜 막는가:
-      LOCAL_KEYS 는 '환경변수가 없을 때만' 쓰인다. 뒤집으면 Actions 에서
-      Secrets 를 빼먹거나 이름을 틀려도 이 값으로 성공한다. 워크플로는
-      초록불이고 state.json 도 정상으로 보이는데, 실제로는 Secrets 가
-      한 번도 검증된 적이 없는 상태가 매일 이어진다.
-
-      이 프로젝트가 반복해서 밟은 함정과 같은 모양이다 — 결측이나 설정
-      누락이 '정상'으로 읽히는 경로. 여기서는 조용히 넘어가는 대신
-      키가 없으면 그 자리에서 멈춘다.
-    """
+    """GitHub Actions 등 자동 실행 환경인가."""
     return bool(os.environ.get('GITHUB_ACTIONS') or os.environ.get('CI'))
-
-
-def _load_local_keys():
-    """환경변수가 없을 때만 위 값을 쓴다. keys.txt 가 있으면 그게 우선.
-
-    CI 에서는 아무것도 채우지 않는다. Secrets 만이 유일한 출처다.
-    """
-    if _in_ci():
-        return
-    path = os.path.join(BASE_DIR, 'keys.txt')
-    if os.path.exists(path):
-        try:
-            with open(path, encoding='utf-8-sig') as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith('#') or '=' not in line:
-                        continue
-                    k, v = line.split('=', 1)
-                    k, v = k.strip(), v.strip().strip('"').strip("'")
-                    if v and not os.environ.get(k):
-                        os.environ[k] = v
-        except Exception as e:
-            print('keys.txt 를 읽지 못했습니다: %s' % e)
-    for k, v in LOCAL_KEYS.items():
-        if v and not os.environ.get(k):
-            os.environ[k] = v
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -124,7 +87,7 @@ def _load_local_keys():
 #  골라야 했다. 127.0.0.1 에 잠깐 띄우면 그 단계가 사라진다.
 #
 #  **내보내는 파일을 셋으로 못 박는다.** 폴더를 통째로 내보내면
-#  `keys.txt` 가 127.0.0.1 에 열린다 — 이 기계에서 도는 다른 프로그램이
+#  비밀 파일이 127.0.0.1 에 열린다 — 이 기계에서 도는 다른 프로그램이
 #  그걸 읽을 수 있다. 목록에 없는 경로는 404 다. 목록을 늘릴 때는
 #  "이 파일이 남에게 보여도 되는가" 를 먼저 묻는다.
 UI_ALLOW = ('시장_분석_대시보드_v29_15.html', 'state.json', 'history.json')
@@ -230,7 +193,6 @@ def _pause_and_exit(code=0):
     sys.exit(code)
 
 
-_load_local_keys()
 
 
 def require_keys():
@@ -259,7 +221,7 @@ def require_keys():
     print('=' * 66)
     if _in_ci():
         # CI 에서 keys.txt 를 만들라고 말하면 고칠 수 없는 곳을 가리킨다.
-        print('  자동 실행 환경입니다. LOCAL_KEYS 폴백은 쓰지 않습니다.')
+        print('  자동 실행 환경입니다. 환경변수(Secrets)만 씁니다.')
         print('  저장소 Settings > Secrets and variables > Actions 에')
         print('  아래 이름 그대로 등록하십시오. 이름이 한 글자만 달라도')
         print('  빈 값이 되어 여기서 멈춥니다.')
@@ -267,18 +229,15 @@ def require_keys():
         for k in ('TD_KEY', 'FRED_KEY', 'ECOS_KEY'):
             print('    %-9s %s' % (k, '등록됨' if os.environ.get(k) else '없음'))
         _pause_and_exit(1)
-    print('  이 파일과 같은 폴더에 keys.txt 를 만들고 아래처럼 적어 주세요.')
+    print('  비밀정보는 환경변수로만 받습니다. 파일에 적지 마십시오.')
+    print('  PowerShell 예시:')
+    print('    $env:TD_KEY="..."')
+    print('    $env:FRED_KEY="..."')
+    print('    $env:ECOS_KEY="..."')
+    print('    python monitor.py --no-ui')
     print()
-    print('    TD_KEY=여기에_트웰브데이터_키')
-    print('    FRED_KEY=여기에_FRED_키')
-    print('    ECOS_KEY=여기에_한국은행_키')
-    print()
-    print('  메일까지 보내려면 아래 세 줄도 추가하세요. 없으면 메일만 건너뜁니다.')
-    print('    MAIL_USER=보내는주소@gmail.com')
-    print('    MAIL_PASS=앱비밀번호')
-    print('    MAIL_TO=받는주소@gmail.com')
-    print()
-    print('  폴더: %s' % BASE_DIR)
+    print('  메일까지 보내려면 MAIL_USER, MAIL_PASS, MAIL_TO도 환경변수로')
+    print('  설정하세요. 없으면 메일만 건너뜁니다.')
     _pause_and_exit(1)
 
 
@@ -322,7 +281,10 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.15'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.58'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+# [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
+#   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
+#   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
 HIST_PATH = os.path.join(BASE_DIR, 'history.json')   # 실행 위치와 무관하게 파일 옆에
 KST = timezone(timedelta(hours=9))
 TODAY = datetime.now(KST).strftime('%Y-%m-%d')
@@ -335,7 +297,7 @@ TODAY = datetime.now(KST).strftime('%Y-%m-%d')
 #   v4(선행경보)는 98.6%의 날에 0보다 크고 평균 34.5라 상시 배분을 깎는다.
 #   거품 점수는 예측력이 0이었다(60점 이상일 때 향후 250일 수익 +12.85%,
 #   전체 평균 +11.87%). s2·v4·거품은 화면에 표시하되 배분에는 넣지 않는다.
-W_CRASH, W_BUBBLE, W_V4 = 1.0, 0.0, 0.0
+W_CRASH, W_BUBBLE, W_V4 = RULES.weight_crash, RULES.weight_bubble, RULES.weight_v4   # [v29.58] 값은 rules.py 해시 안
 
 # ══════════════════════════════════════════════════════════════════
 # 과열 점수 — 화면 표시 전용. **배분에 넣지 않는다.**
@@ -647,42 +609,45 @@ FRED_LIMITS = {'VIXCLS':300, 'CPIAUCSL':200, 'NFCI':400, 'CP':60, 'SP500':30}
 #     월간   CPI 는 다음 달 중순 → 70일
 #     분기   CP 는 분기 시작일 기준이라 분기 길이까지 더해진다 → 290일
 #   넉넉히 잡는다. 목적은 '조금 늦은 것'이 아니라 '멈춘 것'을 잡는 것이다.
-FRED_MAX_AGE = {'SP500': 10, 'VIXCLS': 10, 'T10Y2Y': 10, 'BAMLH0A0HYM2': 10,
-                'NFCI': 21, 'ICSA': 21,
-                # [v29.15] WM2NS 는 21일이었다. **주간 계열이라고 보고 정한
-                #   값인데 실제 갱신은 월 1회다.** 2021-02 H.6 발표가 월간으로
-                #   바뀌면서 그렇게 됐다(FRED 계열 설명에 명시).
-                #   실전에서 나흘 연속 '29일·30일 경과'로 떴다. 정상 상태가
-                #   매일 경보를 내면 사람은 그 경보를 무시하게 되고, 그게
-                #   진짜 경보를 묻는다. 월 1회 + 발표지연을 감안해 45일로 둔다.
-                #   배분 축이 아니라 표시용이므로 배분에는 영향이 없다.
-                #   [v29.23] **45 도 짧았다.** 2026-09-18 실전에서 46일로
-                #     또 떴다. 이번엔 추측 대신 쟀다 — 캐시 수집 시점
-                #     (2026-08-25) 에도 이미 50일이었고, FRED 원본은
-                #     최신 관측 2026-08-03 · 다음 공개 9월 말이다.
-                #     평상시 최대가 55일쯤이므로 70 으로 둔다.
-                'WM2NS': 70,
-                #   [v29.23] **PCEPILFE·UMCSENT 도 같은 자리에서 틀렸다.**
-                #     둘 다 70 인데 2026-09-18 기준 79일이었다. 재 보니
-                #     PCEPILFE 최신 관측 2026-07-01 · 다음 공개 9월 말 →
-                #     평상시 최대 ~86일. UMCSENT 는 **출처 요청으로 1개월
-                #     지연 공개**가 공식 정책이라(FRED 계열 설명) 같은 ~86일.
-                #     셋 다 표시용·기각이라 배분에는 닿지 않지만, 정상
-                #     상태가 매일 경보를 내면 진짜 경보가 묻힌다.
-                #     평상시 최대의 약 1.2배로 둔다. '멈춘 것' 은 여전히 잡힌다.
-                'CPIAUCSL': 70, 'RSXFS': 70, 'PCEPILFE': 100, 'UMCSENT': 100,
-                #   [v29.51] **CP 도 같은 자리에서 틀렸다. 7개월째 떴다.**
-                #     위 주석이 '분기 종료 후 2~3개월 → 200일' 이라고
-                #     적었는데, **점수의 날짜는 분기 시작일**이다. 그래서
-                #     나이 = 분기 길이(91) + 발표지연(~150) 이 된다.
-                #     200 은 처음부터 모자랐다. 추측 대신 쟀다 —
-                #       2026-08-24 캐시 수집 시점: 최신 2026-01-01 → 235일
-                #       2026-11-18 실전 실행:      최신 2026-04-01 → 231일
-                #     둘 다 정상 상태다(간격은 90~92일로 고르다). 평상시
-                #     최대가 ~240일이므로 약 1.2배인 290 으로 둔다.
-                #     표시용(과열 이익대비)이라 배분에 닿지 않지만,
-                #     **정상 상태가 매일 경보를 내면 진짜 경보가 묻힌다.**
-                'CP': 290}
+# [v29.58] 신선도 한도 값은 rules.py의 fred_max_age가 단일 출처다
+#   (해시 안). 아래는 시리즈별 측정 근거 기록이다.
+# FRED_MAX_AGE = {'SP500': 10, 'VIXCLS': 10, 'T10Y2Y': 10, 'BAMLH0A0HYM2': 10,
+#                 'NFCI': 21, 'ICSA': 21,
+#                 # [v29.15] WM2NS 는 21일이었다. **주간 계열이라고 보고 정한
+#                 #   값인데 실제 갱신은 월 1회다.** 2021-02 H.6 발표가 월간으로
+#                 #   바뀌면서 그렇게 됐다(FRED 계열 설명에 명시).
+#                 #   실전에서 나흘 연속 '29일·30일 경과'로 떴다. 정상 상태가
+#                 #   매일 경보를 내면 사람은 그 경보를 무시하게 되고, 그게
+#                 #   진짜 경보를 묻는다. 월 1회 + 발표지연을 감안해 45일로 둔다.
+#                 #   배분 축이 아니라 표시용이므로 배분에는 영향이 없다.
+#                 #   [v29.23] **45 도 짧았다.** 2026-09-18 실전에서 46일로
+#                 #     또 떴다. 이번엔 추측 대신 쟀다 — 캐시 수집 시점
+#                 #     (2026-08-25) 에도 이미 50일이었고, FRED 원본은
+#                 #     최신 관측 2026-08-03 · 다음 공개 9월 말이다.
+#                 #     평상시 최대가 55일쯤이므로 70 으로 둔다.
+#                 'WM2NS': 70,
+#                 #   [v29.23] **PCEPILFE·UMCSENT 도 같은 자리에서 틀렸다.**
+#                 #     둘 다 70 인데 2026-09-18 기준 79일이었다. 재 보니
+#                 #     PCEPILFE 최신 관측 2026-07-01 · 다음 공개 9월 말 →
+#                 #     평상시 최대 ~86일. UMCSENT 는 **출처 요청으로 1개월
+#                 #     지연 공개**가 공식 정책이라(FRED 계열 설명) 같은 ~86일.
+#                 #     셋 다 표시용·기각이라 배분에는 닿지 않지만, 정상
+#                 #     상태가 매일 경보를 내면 진짜 경보가 묻힌다.
+#                 #     평상시 최대의 약 1.2배로 둔다. '멈춘 것' 은 여전히 잡힌다.
+#                 'CPIAUCSL': 70, 'RSXFS': 70, 'PCEPILFE': 100, 'UMCSENT': 100,
+#                 #   [v29.51] **CP 도 같은 자리에서 틀렸다. 7개월째 떴다.**
+#                 #     위 주석이 '분기 종료 후 2~3개월 → 200일' 이라고
+#                 #     적었는데, **점수의 날짜는 분기 시작일**이다. 그래서
+#                 #     나이 = 분기 길이(91) + 발표지연(~150) 이 된다.
+#                 #     200 은 처음부터 모자랐다. 추측 대신 쟀다 —
+#                 #       2026-08-24 캐시 수집 시점: 최신 2026-01-01 → 235일
+#                 #       2026-11-18 실전 실행:      최신 2026-04-01 → 231일
+#                 #     둘 다 정상 상태다(간격은 90~92일로 고르다). 평상시
+#                 #     최대가 ~240일이므로 약 1.2배인 290 으로 둔다.
+#                 #     표시용(과열 이익대비)이라 배분에 닿지 않지만,
+#                 #     **정상 상태가 매일 경보를 내면 진짜 경보가 묻힌다.**
+#                 'CP': 290}
+FRED_MAX_AGE = RULES.fred_max_age_dict
 # [v29.55] **10 은 재지 않고 적은 숫자였다.** 측정한다.
 #   추세필터가 쓰는 티커(SPY·QQQ·EWY·VIXY)는 전부 미국 상장이므로
 #   미국 거래일 달력이 적용된다. us_spx 1970~2026 (14,281일) 에서
@@ -696,13 +661,13 @@ FRED_MAX_AGE = {'SP500': 10, 'VIXCLS': 10, 'T10Y2Y': 10, 'BAMLH0A0HYM2': 10,
 #   달라질 때는 예외 없이 50%p 이상 통째로 뒤집혔다(미국 7,456일 측정).
 #   지수가 200일선 ±1% 안에 머문 날이 미국 7.3% · 한국 8.0% 다.
 #   그 구간에서는 하루치 종가가 배분 0% 와 90% 를 가른다.
-TD_MAX_AGE = 8
+TD_MAX_AGE = RULES.td_max_age_days   # [v29.58] 값은 rules.py 해시 안
 
 # [v29.55] 묵은 정도와 경계 근접을 **같이** 본다. 둘 중 하나만으로는
 #   아무 말도 못 한다 — 경계에서 먼 날은 며칠 묵어도 캡이 안 바뀌고,
 #   경계에 있어도 종가가 오늘 것이면 그게 사실이다.
-TREND_NEAR = 0.01        # 200일선 대비 ±1% 를 경계로 본다 (측정: 7~8% 의 날)
-TREND_STALE_DAYS = 2     # 이틀 이상 묵은 종가
+TREND_NEAR = RULES.trend_near_ratio   # 200일선 대비 ±1% 경계 (측정: 7~8%의 날). 값은 rules.py 해시 안
+TREND_STALE_DAYS = RULES.trend_stale_days   # 이틀 이상 묵은 종가. 값은 rules.py 해시 안
 
 
 def trend_thin(region):
@@ -776,11 +741,15 @@ AXIS_OBS_MAX = 240          # 자료 시점 기준 240건. 월별 자료라 20�
 #   쪽보다 낫지만 공짜는 아니다. `대조_폴더전체.py` 2절이 이 가정을
 #   CORE 목록으로 되짚는다.
 ALLOC_FAIL_HINTS = tuple(
-    ['house', 'ca_hist', 'usdkrw', 'CPIAUCSL', 'NFCI',
-     'CPSPREAD', 'CP3M', 'TB3M', 'kr_stock', 'kr_cpi']
+    # kr_stock·kr_cpi 는 거품 전용(배분 미반영)이라 뺀다. 부분문자열
+    # 매칭이라 'usdkrw' 는 표시용 ECOS:usdkrw 까지 걸리므로 축 이름인
+    # 'usdkrw_eom' 으로 좁힌다.
+    ['house', 'ca_hist', 'usdkrw_eom', 'CPIAUCSL', 'NFCI',
+     'CPSPREAD', 'CP3M', 'TB3M']
     + ['TD:%s' % _s for _s in ('QQQ', 'SPY', 'VIXY', 'EWY', 'USD/KRW')]
     + ['VIX',        # VIXCLS 대체 경로. VIXY 가 CORE 라 같은 통로다
-       '2일확인']    # 대기 방향을 버린 것도 배분 경로다
+       '2일확인',    # 대기 방향을 버린 것도 배분 경로다
+       '이행로그']   # 지시를 기록 못 하면 이탈을 못 본다
 )
 
 
@@ -806,7 +775,7 @@ def split_fails(fails):
 # [v29.15] 2일 확인 규칙에서 '어제'로 인정하는 최대 간격(달력일).
 #   매일 돌면 1일, 금→월이면 3일. 4일을 넘으면 실행을 건너뛴 것이므로
 #   '이틀 연속'이라는 전제가 깨진다. 그때는 대기 방향을 버리고 다시 받는다.
-MAX_PEND_GAP_DAYS = 4
+MAX_PEND_GAP_DAYS = RULES.max_pending_gap_days
 
 
 def _months_behind(tstr):
@@ -861,7 +830,7 @@ def http_json(url, tries=3, wait=5):
     if _NET['dead']:
         raise RuntimeError('네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다')
     if _NET['auth_dead']:
-        raise RuntimeError('인증 오류가 반복됩니다 — keys.txt 의 키를 확인하십시오')
+        raise RuntimeError('인증 오류가 반복됩니다 — 환경변수의 키를 확인하십시오')
     if _NET['streak'] >= 1:
         tries = 1           # 이미 한 번 끊겼다. 같은 벽에 세 번 부딪히지 않는다.
     for i in range(tries):
@@ -869,6 +838,9 @@ def http_json(url, tries=3, wait=5):
             with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as r:
                 data = json.loads(r.read().decode())
             _NET['streak'] = 0
+            _NET['auth'] = 0   # [v29.56] 성공하면 인증 실패 연속도 끊긴다.
+            #   안 끊으면 다른 API의 옛 401 두 번 + 나중 한 번으로
+            #   전체 수집이 중단된다. '연속'이라는 말이 거짓이 된다.
             return data
         except urllib.error.HTTPError as e:
             # 서버가 응답했다. 네트워크 문제가 아니므로 연속 실패로 세지 않는다.
@@ -884,7 +856,7 @@ def http_json(url, tries=3, wait=5):
                     print()
                     print('  인증 오류(%d)가 %d번 연속입니다. 남은 요청은 건너뜁니다.'
                           % (e.code, AUTH_DEAD_AFTER))
-                    print('  keys.txt 의 키가 맞는지, 발급처에서 아직 살아 있는지'
+                    print('  환경변수의 키가 맞는지, 발급처에서 아직 살아 있는지'
                           ' 확인하십시오.')
                     print('  재시도로는 절대 풀리지 않는 오류입니다.')
                 raise
@@ -902,7 +874,7 @@ def http_json(url, tries=3, wait=5):
                     print()
                     print('  네트워크 연결이 %d번 연속 실패했습니다. 남은 요청은 '
                           '건너뜁니다.' % NET_DEAD_AFTER)
-                    print('  인터넷 연결과 keys.txt 를 확인한 뒤 다시 돌리십시오.')
+                    print('  인터넷 연결과 환경변수를 확인한 뒤 다시 돌리십시오.')
                 raise
             time.sleep(wait)
 
@@ -1165,15 +1137,24 @@ def collect_heat_kr(ser_us):
                     'https://ecos.bok.or.kr/api/StatisticSearch/%s/json/kr/'
                     '1/%d/%s/%s/%s/%s/%s'
                     % (ECOS_KEY, ECOS_ROWS, code, cyc, a, b, item))
-                rows = (j.get('StatisticSearch') or {}).get('row') or []
+                block = j.get('StatisticSearch') or {}
+                rows = block.get('row') or []
                 pairs = [(r.get('TIME', ''),
                           float(str(r['DATA_VALUE']).replace(',', '')))
                          for r in rows
                          if r.get('DATA_VALUE') not in (None, '', '-')]
-                if not pairs:
+                # [v29.56] 배분 축 수집부와 같은 가드. 행 잘림·계열
+                #   혼재를 조용히 받으면 KP2 가 틀린 값으로 계산된다.
+                #   수출 항목코드가 미확인이라 이 가드가 더 중요하다.
+                _total = int(block.get('list_total_count') or len(rows))
+                _times = [t for t, _v in pairs]
+                if _total > len(rows) or len(set(_times)) != len(_times):
+                    bad.append('ECOS:%s(행 잘림 %d/%d 또는 계열 혼재)'
+                               % (key, len(rows), _total))
+                elif not pairs:
                     bad.append('ECOS:%s(유효값 없음)' % key)
                 else:
-                    ec[key] = pairs
+                    ec[key] = sorted(pairs)
             except Exception as e:
                 bad.append('ECOS:%s(%.40s)' % (key, e))
     def _vals(k):
@@ -1220,13 +1201,19 @@ def fetch_td_one(sym):
     j = http_json('https://api.twelvedata.com/time_series?symbol=%s&interval=1day&outputsize=300&order=ASC&apikey=%s'
                   % (urllib.parse.quote(sym), TD_KEY))
     if 'values' not in j: raise RuntimeError(j.get('message','no values'))
-    closes=[float(v['close']) for v in j['values']]
+    # [v29.56] 응답 순서를 믿지 않는다. 뒤집혀 오면 통계가 거꾸로
+    #   계산되고 신선도 검사도 마지막 날짜를 오독한다.
+    _vals = sorted(j['values'], key=lambda v: str(v.get('datetime', '')))
+    _dates = [str(v.get('datetime', ''))[:10] for v in _vals]
+    if len(set(_dates)) != len(_dates):
+        raise RuntimeError('중복 날짜 응답')
+    closes=[float(v['close']) for v in _vals]
     st = calc_stats(closes)
     if not st: raise RuntimeError('insufficient data')
     # [v29.4] 마지막 종가의 날짜를 같이 들고 다닌다.
     #   축 근거에 '언제 값인가'가 없으면 화면만 보고는 어제 값인지 5년 전 값인지
     #   구분할 수 없다. 어제 stats로 폴백했을 때도 이 날짜가 그대로 따라온다.
-    try: st['date'] = str(j['values'][-1].get('datetime',''))[:10]
+    try: st['date'] = str(_vals[-1].get('datetime',''))[:10]
     except Exception: st['date'] = ''
     return st
 
@@ -1258,7 +1245,7 @@ def fetch_all(prev_stats=None):
         print('  실패한 %d종목을 레이트리밋 회복 뒤 다시 시도합니다 (65초)'
               % len(retry_queue))
         time.sleep(65)  # 429(레이트리밋) 회복 대기 — 분당 한도 완전 리셋
-        for sym in retry_queue:
+        for _j, sym in enumerate(retry_queue, 1):
             try:
                 F[sym]=fetch_td_one(sym)
                 FALLBACKS.append((sym,'retry'))  # 재시도로 성공 — 정상 취급, 기록만 남김
@@ -1269,7 +1256,10 @@ def fetch_all(prev_stats=None):
                 else:
                     F[sym]=None; FALLBACKS.append((sym,'missing')); FAILS.append('TD:'+sym)
             if not net_dead():
-                td_wait(TD_PER_MIN)   # 재시도는 한도를 다 쓴 뒤라 항상 쉰다
+                # [v29.56] 65초를 자고 창이 리셋됐으므로 재시도 횟수를
+                #   1부터 다시 센다. 전에는 td_wait(TD_PER_MIN) 이라
+                #   종목마다, 마지막 종목 뒤에도 62초씩 잤다.
+                td_wait(_j, len(retry_queue))
     fred_retry=[]
     # [v29] 자금시장 스트레스 = 기업어음 - 국채. TED 대체재.
     #   TED는 2007-10에 z +4.07로 리먼을 잡았으나 LIBOR 종료로 2022년 폐지됐다.
@@ -1955,85 +1945,77 @@ def _z(series, win, cur=None, min_obs=20):
 #   그 다음 화면과 대조_화면상수.py 를 고친다. 순서를 뒤집지 않는다.
 # ══════════════════════════════════════════════════════════════════
 
-PCT_TABLE = {
-    # 축: {백분위: 원값}. 전체 역사 분포에서 뽑은 고정 눈금.
-    # 산출: 산출_눈금표.py (선형보간, 캐시 전체 표본)
-    '인플레': {50: 2.8654, 60: 3.3408, 70: 3.9766, 80: 5.1978, 85: 6.0790,
-               90: 7.3966, 95: 9.7904, 97: 10.9478, 99: 12.7131, 100: 14.5923},
-    # CPI 전년비, 1948~2026 (942개월)
-    '금융환경': {50: -0.0270, 60: 0.0534, 70: 0.1590, 80: 0.3282, 85: 0.5007,
-                 90: 0.8791, 95: 1.3616, 97: 1.9069, 99: 2.6497, 100: 3.7700},
-    # NFCI 52주 변화, 1972-01-15~2026-08-22 (2850주)
-    '자금시장': {50: 0.1800, 60: 0.2400, 70: 0.3200, 80: 0.4200, 85: 0.4900,
-                 90: 0.5800, 95: 0.8700, 97: 1.1100, 99: 1.6374, 100: 3.7300},
-    # CP-국채 스프레드, 1997-01-03~2026-08-21 (6727일)
-    '경상수지': {50: -10408.0000, 60: -3948.7400, 70: -222.4000, 80: 2900.5200,
-                 85: 5419.5800, 90: 6468.8000, 95: 10014.1500, 97: 14626.2480,
-                 99: 23752.4700, 100: 26802.4000},
-    # 경상수지 12개월 누적 '적자'(부호 반전), 1981-02-10~2026-08-10 (547개월)
-    #   1996-06에 이미 100점이었다. IMF 1년 반 전이다.
-    #   롤링 z로는 이게 안 보였다. 최근 5년 평균이 같이 나빠져 z가 0으로 수렴했다.
-    '원달러': {50: 1.4649, 60: 3.6505, 70: 6.0856, 80: 7.9189, 85: 9.0155,
-               90: 12.6604, 95: 17.1883, 97: 35.6406, 99: 57.1741, 100: 89.8484},
-    # 원달러 전년비(%), 1981-02-01~2026-08-01 (547개월)
-    #   [v29.8] 옛 표는 533개월 1982-03 시작이었고 그 절단 근거가 없었다.
-    #   p100 도 실측 최댓값(89.85)이 아니라 100.0 이라는 자리수였다.
-    #   캐시 전체로 재산출했다. 1980~1982 를 빼야 할 이유가 나오면
-    #   산출_눈금표.py 에 절단 규칙을 적고 다시 만들 것.
-    '주택가격': {50: 2.0821, 60: 3.0646, 70: 4.6223, 80: 8.2783, 85: 11.1575,
-                 90: 14.0898, 95: 16.4104, 97: 17.1363, 99: 19.7429, 100: 21.9355},
-    # 주택매매가격지수(KB) 전년비(%), 1987-02-01~2026-08-01 (475개월)
-    #   붕괴 축의 '주택'. 거품 축에서는 v29.7에 빠졌다(아래 참조).
-    '실질주가': {50: 107.6737, 60: 121.0765, 70: 126.4499, 80: 132.5885,
-                 85: 138.1357, 90: 146.4587, 95: 161.1232, 97: 180.2279,
-                 99: 226.4118, 100: 421.8000},
-    # 한국 실질주가 = 주가지수(ECOS 902Y002/KOR) ÷ 소비자물가(901Y009/0),
-    #   1981-01~2026-06 (546개월). v29.7 에서 한국 거품 축이 되었다.
-    #   기준물가는 2026-06 의 119.99. 기준을 바꾸면 값 전체가 이동하지만
-    #   순위는 안 바뀌므로 점수는 같다. 화면에 뜨는 실질주가 숫자만 움직인다.
-    #
-    # 왜 부동산에서 바꿨나:
-    #   이건 주식 대시보드인데 한국 거품이 KB 주택 전년비를 재고 있었다.
-    #   주식이 비싼지 물었는데 집값을 답하는 셈이었다. 원래 부동산을 쓴 이유는
-    #   'PBR 장기이력이 ECOS 에 없어서'였다. 맞아서가 아니라 없어서 쓴 대용이다.
-    #
-    # 검증 (검증_한국거품.py, 고정/확장창 양쪽):
-    #   1989-04 주가고점 81/95 · 2007-10 고점 69/91 · 2018-01 고점 70/93
-    #   2021-07 코스피고점 95/100 · 2026-06 100/100
-    #   평온기는 전부 0 (1997-10, 2000-03, 2008-10, 2015-09, 2020-03, 2022-09)
-    #   오탐 12.3% (미국 밸류에이션 축 10.1% 와 비슷)
-    #   부동산 축은 주식 고점 다섯 중 하나만 짚었다(2007-10, 2018-01 둘 다 0점).
-    #
-    #   고정과 확장창이 갈리지 않는다는 점이 중요하다. 미국 밸류에이션 축은
-    #   고정 100 / 확장창 0 으로 갈려서 배분에 넣지 못했다(인수인계 5-2절).
-    #
-    # 한계 — 화면에 반드시 적을 것:
-    #   이익 분모가 없다. 미국은 실질주가를 10년 실질이익으로 나누는데 한국은
-    #   이익 장기 계열이 없어 분자만 본다. 기업이익이 늘어 오른 것과 거품이
-    #   껴서 오른 것을 구분하지 못한다.
-    #   월별이고 2개월 지연이라 월중 급변을 못 본다.
-}
-PCT_LO, PCT_HI = 80.0, 99.0
+# [v29.58] 눈금표 값은 rules.py의 pct_table이 단일 출처다(해시 안).
+#   아래는 각 축 표의 산출 근거 기록이다. 값을 바꾸려면 rules.py와
+#   승인 해시·CHANGELOG를 함께 바꾼다.
+# PCT_TABLE = {
+#     # 축: {백분위: 원값}. 전체 역사 분포에서 뽑은 고정 눈금.
+#     # 산출: 산출_눈금표.py (선형보간, 캐시 전체 표본)
+#     '인플레': {50: 2.8654, 60: 3.3408, 70: 3.9766, 80: 5.1978, 85: 6.0790,
+#                90: 7.3966, 95: 9.7904, 97: 10.9478, 99: 12.7131, 100: 14.5923},
+#     # CPI 전년비, 1948~2026 (942개월)
+#     '금융환경': {50: -0.0270, 60: 0.0534, 70: 0.1590, 80: 0.3282, 85: 0.5007,
+#                  90: 0.8791, 95: 1.3616, 97: 1.9069, 99: 2.6497, 100: 3.7700},
+#     # NFCI 52주 변화, 1972-01-15~2026-08-22 (2850주)
+#     '자금시장': {50: 0.1800, 60: 0.2400, 70: 0.3200, 80: 0.4200, 85: 0.4900,
+#                  90: 0.5800, 95: 0.8700, 97: 1.1100, 99: 1.6374, 100: 3.7300},
+#     # CP-국채 스프레드, 1997-01-03~2026-08-21 (6727일)
+#     '경상수지': {50: -10408.0000, 60: -3948.7400, 70: -222.4000, 80: 2900.5200,
+#                  85: 5419.5800, 90: 6468.8000, 95: 10014.1500, 97: 14626.2480,
+#                  99: 23752.4700, 100: 26802.4000},
+#     # 경상수지 12개월 누적 '적자'(부호 반전), 1981-02-10~2026-08-10 (547개월)
+#     #   1996-06에 이미 100점이었다. IMF 1년 반 전이다.
+#     #   롤링 z로는 이게 안 보였다. 최근 5년 평균이 같이 나빠져 z가 0으로 수렴했다.
+#     '원달러': {50: 1.4649, 60: 3.6505, 70: 6.0856, 80: 7.9189, 85: 9.0155,
+#                90: 12.6604, 95: 17.1883, 97: 35.6406, 99: 57.1741, 100: 89.8484},
+#     # 원달러 전년비(%), 1981-02-01~2026-08-01 (547개월)
+#     #   [v29.8] 옛 표는 533개월 1982-03 시작이었고 그 절단 근거가 없었다.
+#     #   p100 도 실측 최댓값(89.85)이 아니라 100.0 이라는 자리수였다.
+#     #   캐시 전체로 재산출했다. 1980~1982 를 빼야 할 이유가 나오면
+#     #   산출_눈금표.py 에 절단 규칙을 적고 다시 만들 것.
+#     '주택가격': {50: 2.0821, 60: 3.0646, 70: 4.6223, 80: 8.2783, 85: 11.1575,
+#                  90: 14.0898, 95: 16.4104, 97: 17.1363, 99: 19.7429, 100: 21.9355},
+#     # 주택매매가격지수(KB) 전년비(%), 1987-02-01~2026-08-01 (475개월)
+#     #   붕괴 축의 '주택'. 거품 축에서는 v29.7에 빠졌다(아래 참조).
+#     '실질주가': {50: 107.6737, 60: 121.0765, 70: 126.4499, 80: 132.5885,
+#                  85: 138.1357, 90: 146.4587, 95: 161.1232, 97: 180.2279,
+#                  99: 226.4118, 100: 421.8000},
+#     # 한국 실질주가 = 주가지수(ECOS 902Y002/KOR) ÷ 소비자물가(901Y009/0),
+#     #   1981-01~2026-06 (546개월). v29.7 에서 한국 거품 축이 되었다.
+#     #   기준물가는 2026-06 의 119.99. 기준을 바꾸면 값 전체가 이동하지만
+#     #   순위는 안 바뀌므로 점수는 같다. 화면에 뜨는 실질주가 숫자만 움직인다.
+#     #
+#     # 왜 부동산에서 바꿨나:
+#     #   이건 주식 대시보드인데 한국 거품이 KB 주택 전년비를 재고 있었다.
+#     #   주식이 비싼지 물었는데 집값을 답하는 셈이었다. 원래 부동산을 쓴 이유는
+#     #   'PBR 장기이력이 ECOS 에 없어서'였다. 맞아서가 아니라 없어서 쓴 대용이다.
+#     #
+#     # 검증 (검증_한국거품.py, 고정/확장창 양쪽):
+#     #   1989-04 주가고점 81/95 · 2007-10 고점 69/91 · 2018-01 고점 70/93
+#     #   2021-07 코스피고점 95/100 · 2026-06 100/100
+#     #   평온기는 전부 0 (1997-10, 2000-03, 2008-10, 2015-09, 2020-03, 2022-09)
+#     #   오탐 12.3% (미국 밸류에이션 축 10.1% 와 비슷)
+#     #   부동산 축은 주식 고점 다섯 중 하나만 짚었다(2007-10, 2018-01 둘 다 0점).
+#     #
+#     #   고정과 확장창이 갈리지 않는다는 점이 중요하다. 미국 밸류에이션 축은
+#     #   고정 100 / 확장창 0 으로 갈려서 배분에 넣지 못했다(인수인계 5-2절).
+#     #
+#     # 한계 — 화면에 반드시 적을 것:
+#     #   이익 분모가 없다. 미국은 실질주가를 10년 실질이익으로 나누는데 한국은
+#     #   이익 장기 계열이 없어 분자만 본다. 기업이익이 늘어 오른 것과 거품이
+#     #   껴서 오른 것을 구분하지 못한다.
+#     #   월별이고 2개월 지연이라 월중 급변을 못 본다.
+# }
+PCT_TABLE = RULES.pct_table_dict
+PCT_LO, PCT_HI = RULES.pct_lo, RULES.pct_hi
 # 눈금표를 만든 표본 수. 화면에서 '547개월 중 17번째'처럼 쓴다.
-PCT_N = {'인플레': 942, '금융환경': 2850, '자금시장': 6727,
-         '경상수지': 547, '원달러': 547, '주택가격': 475, '실질주가': 546}
-PCT_UNIT = {'인플레': '개월', '금융환경': '주', '자금시장': '일',
-            '경상수지': '개월', '원달러': '개월', '주택가격': '개월',
-            '실질주가': '개월'}     # 80%부터 점수 시작, 99%에서 100점
+PCT_N = dict(RULES.pct_n)        # [v29.58] 값은 rules.py 해시 안
+PCT_UNIT = dict(RULES.pct_unit)  # 80%부터 점수 시작, 99%에서 100점
 
 
 def _pct_of(axis, value):
-    """원값 → 백분위. 눈금표를 선형 보간한다."""
-    tab = PCT_TABLE.get(axis)
-    if not tab or value is None: return None
-    ks = sorted(tab)
-    if value <= tab[ks[0]]: return float(ks[0])
-    for a, b in zip(ks, ks[1:]):
-        if value <= tab[b]:
-            lo, hi = tab[a], tab[b]
-            if hi == lo: return float(b)
-            return a + (value - lo) / (hi - lo) * (b - a)
-    return 100.0
+    """원값 → 백분위. 식은 rules.percentile_of 하나다."""
+    return percentile_of(PCT_TABLE.get(axis) or {}, value)
 
 
 def score_band(sc):
@@ -2074,10 +2056,8 @@ BAND_NOTE = ('0~100 눈금을 배분 곡선의 마디(20·40·60·80)로 끊은 
 
 
 def _pct_score(axis, value):
-    """백분위 → 0~100 점수. 80% 미만은 0."""
-    p = _pct_of(axis, value)
-    if p is None: return 0.0
-    return clip((p - PCT_LO) / (PCT_HI - PCT_LO), 0, 1) * 100
+    """백분위 → 0~100 점수. 식은 rules.pct_score 하나다."""
+    return pct_score(PCT_TABLE.get(axis) or {}, value, RULES)
 
 
 def _axis_ctx(axis, value):
@@ -2153,7 +2133,7 @@ def us_crash_v29():
     base2, _bd2 = _fred_back('NFCI', 364, tol=21, step_days=7)
     if h and base2 is not None:
         chg = h[-1] - base2
-        s2 = _pct_score('금융환경', chg) * 0.7
+        s2 = _pct_score('금융환경', chg) * RULES.nfci_axis_scale   # [v29.58] 0.7은 rules.py 해시 안
     parts.append(('금융환경', round(s2, 1), None if chg is None else round(chg, 3),
                   axis_detail('금융환경', chg, _fred_asof('NFCI'))))
 
@@ -2284,19 +2264,30 @@ def bubble_kr_v29():
     if not sd or not cd:
         meta['missing'] = True
         return 0.0, None, meta
-    back = 0
-    if cd > sd:
-        # 물가가 더 최신이면 주가 시점에 맞춰 물가를 뒤로 되돌린다.
-        back = (int(cd[:4]) - int(sd[:4])) * 12 + (int(cd[4:6]) - int(sd[4:6]))
+    # [v29.56] 개수가 아니라 날짜로 맞춘다. CPI 이력에 빈 달이 있으면
+    #   칸 수로 되돌리는 방식은 엉뚱한 달 물가를 쓴다. 주가 시점
+    #   이하에서 가장 최근 물가 시점을 고르고, 3개월 넘게 벌어지면
+    #   미측정으로 떨어뜨린다.
     ch = cp['hist']
-    if back < 0 or back >= len(ch):
-        meta['missing'] = True
-        return 0.0, None, meta
-    cur_cpi = ch[-1 - back] if back else ch[-1]
+    hd = cp.get('hdates') or []
+    cur_cpi = None
+    if len(hd) == len(ch):
+        cand = [(d, v) for d, v in zip(hd, ch) if str(d)[:6] <= sd[:6]]
+        if cand:
+            _d, cur_cpi = cand[-1]
+            _gap = ((int(sd[:4]) - int(str(_d)[:4])) * 12
+                    + (int(sd[4:6]) - int(str(_d)[4:6])))
+            if _gap > 3:
+                cur_cpi = None
+    elif cd[:6] == sd[:6]:
+        cur_cpi = ch[-1]
     if not cur_cpi or cur_cpi <= 0:
         meta['missing'] = True
         return 0.0, None, meta
-    base = ch[-1 - back] if back else ch[-1]
+    # [v29.56] 기준물가는 눈금표를 만든 2026-06 의 119.99 로 고정한다.
+    #   전에는 base 가 cur_cpi 와 같은 식이라 약분돼 real = 명목주가지수
+    #   였다. 물가가 오를수록 점수가 실제보다 높게 나왔다.
+    base = 119.99
     real = st['hist'][-1] / cur_cpi * base
     meta['asof'] = sd
     meta['nominal'] = round(st['hist'][-1], 2)
@@ -2407,65 +2398,47 @@ def composite(region, s1c, s1b, s2, s2max, v4):
     return round(clip(raw,0,100),1), mode, {'mixed':round(s1c,1),'bubble':round(s1b,1),
             'v4':round(v4 or 0),'s2s':round(s2s),'fx':fx}
 
-PTS=[(0,90),(20,70),(40,50),(60,20),(80,0),(100,0)]
+# 배분 곡선·히스테리시스의 정의는 rules.py가 단일 출처다. 아래 이름은
+# 기존 호출부와 화면 코드를 유지하기 위한 얇은 연결일 뿐, 규칙을 다시
+# 구현하지 않는다. 파라미터를 바꾸려면 rules.RuleParams를 바꾸고
+# 백테스트와 단위 테스트를 다시 돌려야 한다.
+PTS = [(int(x), int(y)) for x, y in RULES.alloc_points]
+
+
 def two_day(prev_exec, prev_dir, target, 새자료=True):
-    """2일 확인 — **운영과 백테스트가 같이 쓰는 하나의 정의.**
-
-    15%p 넘는 배분 변경은 **이틀 연속 같은 방향**일 때만 집행한다.
-    하루치 급변으로 전량이탈하고 다음 날 되돌리는 휩쏘를 막는 장치다
-    (2026-07-29~31 이 그 사고였고, 즉시 실행이면 −1.13%p).
-
-    기준은 **직전 '실행' 배분**이다. 목표가 아니다. 그래서 15%p 이내의
-    변화는 집행하지 않고 유지한다 — 직전 실행 기준 불감대다. 목표를
-    매일 따라가면 회전율이 올라가고 그만큼 비용이 붙는다.
-
-    돌려주는 것: (실행 배분, 대기 방향, 대기 목표)
-
-    **이 함수가 생긴 이유**: 백테스트가 이 규칙을 따로 구현하고 있었고,
-    둘이 달랐다. 근거로 쓴 숫자가 쓰는 규칙의 숫자가 아니었다(11-마).
-    주석으로 "같다" 고 적는 것으로는 안 된다. 정의를 하나로 둔다.
-    """
-    #  [v29.54] **같은 자료는 관측이 아니다.**
-    #    이 규칙은 '이틀 연속 같은 방향'을 본다. 그런데 운영은 달력
-    #    기준으로 매일 이력을 한 줄씩 쓴다. 토요일에 돌리면 금요일
-    #    종가가 그대로 들어오고, 금요일에 난 신호가 **같은 자료로**
-    #    이틀째가 되어 확인이 공짜로 성립한다. 거래일의 20.8% 가
-    #    앞 거래일과 3일 이상 떨어져 있고, 신호의 약 1/5 이 금요일에
-    #    난다. GitHub 이 매일 아침(주말 포함) 돌기 시작하면서 이 구멍이
-    #    실제로 열렸다.
-    #    백테스트는 거래일 격자에서 돌아 이 일이 없다 — 그래서 **근거로
-    #    쓴 숫자가 쓰는 규칙의 숫자가 아니게 된다**(11-마와 같은 병).
-    #    쟀더니 미국 8.63→8.29%, 한국 10.71→10.38%, 회전율 +10~13%.
-    #    확인은 **관측을 센다. 날짜를 세지 않는다.**
-    if not 새자료:
-        return prev_exec, prev_dir, (target if prev_dir else None)
-    if abs(target - prev_exec) >= 15:
-        d = -1 if target < prev_exec else 1
-        if prev_dir == d:
-            return target, 0, None       # 같은 방향 이틀째 → 오늘 목표로 실행
-        return prev_exec, d, target      # 첫 신호 또는 방향 전환 → 대기
-    return prev_exec, 0, None            # 밴드 이내 → 유지, 대기 취소
+    """2일 확인/히스테리시스. rules.apply_hysteresis와 같은 판정."""
+    return apply_hysteresis(
+        prev_exec, prev_dir, target,
+        new_observation=새자료, params=RULES,
+    )
 
 
 def alloc(score):
-    s=clip(score,0,100)
-    stock=PTS[-1][1]
-    for i in range(1,len(PTS)):
-        if s<=PTS[i][0]:
-            x0,y0=PTS[i-1]; x1,y1=PTS[i]
-            stock=y0+(s-x0)/(x1-x0)*(y1-y0); break
-    return round(stock/5)*5
+    """붕괴 점수 → 주식 비중(%). rules.alloc_from_score와 같은 판정."""
+    return alloc_from_score(score, RULES)
+
 
 def trend_filter(region):
     refs=['SPY','QQQ'] if region=='US' else ['EWY']
     below=avail=0; parts=[]
     for s in refs:
         d=F.get(s)
-        if not d or d['vsMa200'] is None: continue
+        if not d or d.get('vsMa200') is None: continue
         avail+=1
         if d['vsMa200']<0: below+=1; parts.append('%s %.1f%%↓'%(s,d['vsMa200']*100))
         else: parts.append('%s +%.1f%%'%(s,d['vsMa200']*100))
-    if avail==0: return 100,'데이터없음',False
+    if avail==0:
+        # 자료 없음은 '추세 정상'이 아니다. 불완전 자료와 같은 부분 캡을 쓰고 발동으로 표시한다.
+        return int(trend_cap_from_signals([], params=RULES)),'데이터없음 — 부분 캡',True
+    # [v29.56] 미국 지수 둘 중 하나만 받았으면 전량이탈(캡 0%)로
+    #   단정하지 않는다. 전에는 하나만 받고 그게 200일선 아래면
+    #   below>=avail(1>=1)이라 캡 0%였다. 둘 다 받았으면 캡 50%인
+    #   상황이다 — 결측이 더 세게 걸리는 것은 방향이 틀렸다.
+    #   반대로 하나만 위여도 다른 하나를 모르므로 캡 100%로 단정하지
+    #   않는다. 불완전하면 부분 캡 50%로 두고 그 사실을 적는다.
+    if avail < len(refs):
+        return int(RULES.trend_cap_incomplete), ('추세 자료 불완전(%d/%d 수신) — 부분 캡: %s'
+                    % (avail, len(refs), ', '.join(parts))), True
     # v25: 전량이탈 양국 공통 — 한국 코스피 일간 1990~2026 전 구간 검증 (10개 위기 전부 우위: IMF -12%/-59%, 리먼 -2%/-45%, 코로나 -3%/-30%)
     #
     # [v29.4] 주의 — 검증한 신호와 여기서 켜는 신호가 다른 물건이다.
@@ -2483,14 +2456,14 @@ def trend_filter(region):
         #   반복 재진입해 2022 낙폭이 -15%까지 벌어졌다.
         #   미국은 적용하지 않는다: 같은 규칙에서 리먼 방어가 -11→-17%로 악화됐다
         #   (한국은 급락 후 V자 반등이 많고, 미국은 완만한 장기 하락이 많은 차이).
-        if region=='KR':
+        if region=='KR' and RULES.kr_early_reentry_enabled:
             d=F.get('EWY')
             if d and d.get('vsMa50') is not None and d.get('vsMa20') is not None \
                and d['vsMa50']>0 and d['vsMa20']>0:
-                return 100,'200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: '+', '.join(parts),False
-        return 0,'전지수 200일선 하회: '+', '.join(parts),True
-    if below>0: return 50,'일부 200일선 하회: '+', '.join(parts),True
-    return 100,'200일선 상회: '+', '.join(parts),False
+                return int(trend_cap_from_signals([True], early_reentry=True, params=RULES)),'200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: '+', '.join(parts),False
+        return int(RULES.trend_cap_all_below),'전지수 200일선 하회: '+', '.join(parts),True
+    if below>0: return int(RULES.trend_cap_partial),'일부 200일선 하회: '+', '.join(parts),True
+    return int(RULES.trend_cap_clear),'200일선 상회: '+', '.join(parts),False
 
 # ── 이력 / 메일 ───────────────────────────────────────────────
 def load_hist():
@@ -2984,15 +2957,22 @@ def write_json_atomic(path, obj):
     범위 밖: 디스크가 가득 차거나 권한이 없으면 예외가 그대로 오른다.
     조용히 넘어가지 않는다 — 부르는 쪽이 판단한다.
     """
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(obj, f, ensure_ascii=False, indent=1)
-        f.flush()
+    tmp = '%s.%d.tmp' % (path, os.getpid())   # 겹친 실행끼리 안 덮게
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass      # 일부 파일시스템은 fsync 를 안 받는다. 교체는 그대로 한다.
+        os.replace(tmp, path)
+    except Exception:
         try:
-            os.fsync(f.fileno())
+            os.remove(tmp)
         except OSError:
-            pass          # 일부 파일시스템은 fsync 를 안 받는다. 교체는 그대로 한다.
-    os.replace(tmp, path)
+            pass
+        raise
 
 
 def write_state_file(cards, hist, path=None):
@@ -3018,7 +2998,9 @@ def write_state_file(cards, hist, path=None):
     #    `대조_폴더전체.py` 3절이 이것으로 **'배관이 끊겼다' 와 '아직 안
     #    돌렸다' 를 가른다.** 안 올려서 사용자 PC 에서 그 절이 실패했다 —
     #    필드만 늘리고 번호를 안 올린 내 실수다(11-Q).
-    out = {'_source': 'market-monitor', '_schema': 6, 'version': VERSION,
+    # [v29.58] _schema 8: 고착 카운트·판정 사유·이행 요약이 늘었다.
+    out = {'_source': 'market-monitor', '_schema': 8, 'version': VERSION,
+           'rules': RULES.to_dict(), 'rules_sha256': RULES.sha256,
            'date': TODAY, 'generated': datetime.now(KST).isoformat(timespec='seconds'),
            'fails': list(FAILS),
            #  [v29.24] **화면이 실패를 한 줄로 쏟고 있었다.** 목적 문서 2-5 —
@@ -3059,11 +3041,18 @@ def write_state_file(cards, hist, path=None):
             #   state.json 으로 추적할 수 없었다.
             'valuation_meta': c.get('valuation_meta'),
             'cap': c['cap'], 'target': c['target'], 'exec': c['exec'],
+            # [v29.56] 캡 적용 전 배분곡선 값. 화면 영수증이
+            #   min(곡선, 캡) = 목표 로 산수를 보여줄 수 있어야 한다.
+            'alloc_curve': c.get('alloc_curve'),
             'prev_exec': c.get('prev'), 'pending': c.get('pending'),
             # [v29.15] 대기 방향을 며칠 간격 때문에 버렸는가.
             #   버렸다는 사실이 화면에 안 뜨면, 사람은 확인이 정상적으로
             #   진행 중이라고 읽는다. 결측을 안 보이게 하는 것과 같은 계열이다.
             'pend_stale': c.get('pend_stale', False),
+            'pend_count': c.get('pend_count'),
+            'stuck_dir': c.get('stuck_dir'),
+            'stuck_count': c.get('stuck_count'),
+            'decide_reason': c.get('decide_reason'),
             'pend_gap': c.get('pend_gap'),
             # [v29.48] 비교 기준이 며칠 전 기록인가. 대기가 없는 날도 싣는다.
             #   `no_hist` 는 '이력이 없어 2일 확인을 건너뛰었다' 는 뜻이다.
@@ -3092,6 +3081,12 @@ def write_state_file(cards, hist, path=None):
     # 과열은 미국 자산으로만 만든다. 한국판은 아직 없다.
     #   markets 안에 넣지 않는 것이 의도다 — 거기 넣으면 배분 필드와
     #   나란히 놓여 같은 성격으로 읽힌다. 11-5절(3) 이 그 사고였다.
+    # [v29.58] 지시 이행 요약. actual 미기록은 미기록으로 센다 —
+    #   따랐다고 간주하지 않는다. 파일이 없으면 빈 요약이다.
+    try:
+        out['compliance'] = compliance_log.summary()
+    except Exception as e:
+        out['compliance'] = {'error': str(e)[:200]}
     out['heat'] = HEAT
     out['heat_kr'] = HEAT_KR
 
@@ -3285,12 +3280,36 @@ def write_state_file(cards, hist, path=None):
     try:
         write_json_atomic(path, out)
         print('STATE WRITTEN: %s' % path)
+        return True
     except Exception as e:
+        # [v29.56] 실패를 호출자에게 돌려준다. 전에는 출력만 하고
+        #   종료코드가 문제 건수 기준이라, 로컬에서는 옛 state.json 이
+        #   남은 채 '완료'가 될 수 있었다. 옛 숫자를 오늘로 읽는
+        #   사고가 이 프로그램에서 가장 비싼 종류다.
         print('STATE WRITE FAILED: %s' % e)
-    return out
+        return False
+
+
+def validate_cli_args(argv=None):
+    """수동 개입용 인자를 받지 않는다.
+
+    허용하는 것은 화면을 띄우지 않는 --no-ui뿐이다. 배분·점수·규칙을
+    바꾸는 인자가 생기면 감정으로 규칙을 우회하는 통로가 된다.
+    규칙 변경은 rules.py 코드 변경 + 백테스트 + 테스트로만 한다.
+    """
+    argv = list(sys.argv[1:] if argv is None else argv)
+    unknown = [arg for arg in argv if arg != '--no-ui']
+    if unknown:
+        raise SystemExit(
+            '지원하지 않는 인자입니다: %s\n'
+            '수동 override는 받지 않습니다. 허용 인자는 --no-ui뿐입니다.'
+            % ', '.join(unknown)
+        )
+    return argv
 
 
 def main():
+    validate_cli_args()
     require_keys()      # [v29.15] 실행 시점에 검사한다. import 는 막지 않는다.
     hist=load_hist()
     prev_td = hist.get('td_stats', {})  # 어제 저장해둔 종목별 stats (폴백용)
@@ -3420,7 +3439,7 @@ def main():
         #   2026-07-31 실사고: VIXY(전일 붕괴점수의 42% 기여) 결측 → 붕괴 97→23으로
         #   급락 → 배분 20%→65% 매수 지시. VIXY가 z=1.2만 됐어도 배분은 35%였음.
         #   따라서 결측 시 '안전 방향(비중 축소)'만 허용하고 '매수 방향'은 차단한다.
-        CORE = ['SPY','QQQ','VIXY'] if region=='US' else ['EWY','USD/KRW','QQQ']
+        CORE = list(RULES.core_us if region=='US' else RULES.core_kr)   # [v29.58] 목록은 rules.py 해시 안
         core_missing = [s_ for s_ in CORE if not F.get(s_)]
         # [v29.11] **붕괴 축 결측도 같은 가드에 넣는다.**
         #   v29.10 까지 이 가드는 티커(SPY·QQQ·VIXY)만 봤다. 붕괴 축을 만드는
@@ -3466,14 +3485,19 @@ def main():
         #   실측: 전 지표 결측 시 종합 22.2 → 배분 70%, TwelveData 전멸 시 9.3 → 80%.
         #   즉 아무것도 못 받은 상태에서 대량 매수를 지시할 수 있다.
         #   핵심 지표가 전부 없거나 S1 요인이 하나도 계산되지 않으면 판단을 보류한다.
-        s1_factors = len(c['items']) + len(b['items'])
+        # [v29.56] 구 요인 개수(s1_factors)로 무효를 판정하던 결합을
+        #   끊었다. 새 축이 살아 있어도 구 항목이 0개면 무효가 됐다.
+        #   전멸은 아래 축 결측 판정이 잡는다.
         # [v29] 새 점수의 입력이 없으면 점수는 0이 되고 배분이 90%로 올라간다.
         #   결측이 '평온'으로 읽히는 것은 안전 방향이 반대다. 무효로 처리한다.
         # CPSPREAD는 빠져도 축1·2가 살아 있으므로 무효로 보지 않는다.
-        new_inputs_missing = (not FR.get('CPIAUCSL')) or (not FR.get('NFCI'))
-        if region == 'KR':
-            # 한국은 미국 전이 축이 살아 있으면 성립한다. 대외취약만 빠지는 건 허용.
-            pass
+        # [v29.56] 지역을 가른다. 전에는 한국 점수도 미국 CPI·NFCI
+        #   결측만으로 무효가 됐다. 한국은 고유 3축이 살아 있으면
+        #   성립하고, 미국 축 결측은 위에서 axis_missing 으로 전파돼
+        #   매수 차단으로 이미 걸린다. 무효까지 시키면 한국 방어가
+        #   미국 자료 문제로 통째로 멈춘다.
+        new_inputs_missing = (region == 'US' and
+                              ((not FR.get('CPIAUCSL')) or (not FR.get('NFCI'))))
         # [v29.11] 그 지역의 붕괴 축이 **전부** 결측이면 점수 자체가 성립하지
         #   않는다. 미국은 CPI·NFCI 로 이미 걸리지만 자금시장만 남는 경우가
         #   있고, 한국은 고유 3축이 전멸해도 미국전이만으로 통과하고 있었다.
@@ -3482,7 +3506,6 @@ def main():
         all_axes_missing = bool(_own) and len(_own_missing) == len(_own)
         score_invalid = (len(core_missing) >= len(CORE) and
                          all(not F.get(s_) for s_ in CORE)) \
-                        or (s1_factors == 0) \
                         or new_inputs_missing or all_axes_missing \
                         or (comp is None) or (not math.isfinite(comp))
         arr=hist[region]
@@ -3496,6 +3519,11 @@ def main():
         #   기각: 값 일치(영구 교착), 목표 2일 평균·큰변경만·점수급변만·비대칭(모두 사고 재발).
         prev_exec = prev['exec'] if prev else 90
         prev_dir  = prev.get('pend_dir', 0) if prev else 0   # -1 축소대기 / +1 확대대기 / 0 없음
+        # [v29.58] 카운트까지 이력에 남긴다. 옛 이력에는 없으므로
+        #   대기 방향만 있으면 1회째로 읽는다(종전 동작과 같다).
+        prev_count = prev.get('pend_count', 1 if prev_dir else 0) if prev else 0
+        prev_stuck_dir = prev.get('stuck_dir', 0) if prev else 0
+        prev_stuck_count = prev.get('stuck_count', 0) if prev else 0
         # [v29.15] '이틀 연속'이 실은 '직전 실행 대비'였다.
         #   위 next() 는 오늘이 아닌 가장 최근 기록을 집는다. 날짜 간격을
         #   보지 않는다. 그래서 2주를 쉬었다 돌리면 2주 전의 대기 방향이
@@ -3531,7 +3559,7 @@ def main():
         if prev and prev_dir:
             pend_gap = hist_gap
             if hist_stale:
-                prev_dir = 0
+                # 버리는 전이는 decide()가 gap_days로 한다. 여기는 보고만.
                 pend_stale = True
                 FAILS.append('2일확인:직전 실행이 %s일 전(%s) — 대기 방향을 버리고 '
                              '확인을 다시 받는다'
@@ -3542,47 +3570,44 @@ def main():
         #   인수인계 10절의 '첫 실행 시 잘못된 배분'이 이 계열의 사고였다.
         #   버전이 다른 이력이면 대기 방향만 버리고 실행 배분은 유지한다.
         if prev and prev.get('ver') != VERSION:
-            prev_dir = 0
-        pend_dir = 0; pending = None
-        if score_invalid:
-            # 점수를 신뢰할 수 없음 → 매매 지시 없이 직전 배분 유지
-            exec_a = prev_exec
-        elif prev is None:
-            # [v27.1] 비교할 이력이 없는 첫 실행. 기본값 90%를 '어제 배분'으로 삼으면
-            # 목표와 15%p 이상 벌어져 곧바로 대기 상태가 되고, 실제 목표와 무관한 90%를
-            # 지시하게 된다. 2일 확인은 '어제 대비 급변'을 거르는 장치이므로
-            # 어제가 없으면 적용 대상이 아니다 → 즉시 목표 반영.
-            exec_a = target
-        else:
-            #  [v29.54] 오늘 자료가 어제와 같은가. 이력에 남겨 둔 기준
-            #    종가(px)로 본다. 비거래일이면 같은 값이 그대로 온다.
-            #    px 가 한쪽이라도 없으면 **새 자료로 친다** — 모르면
-            #    멈추는 쪽이 아니라 평소대로 도는 쪽이 맞다. 이 장치는
-            #    주말을 거르려는 것이지 실행을 막으려는 것이 아니다.
+            prev_dir = 0; prev_count = 0
+            prev_stuck_dir = 0; prev_stuck_count = 0
+        # [v29.58] 판정은 rules.decide() 하나다. 무효·첫 실행·간격 폐기·
+        #   매수 차단·고착 차이 해소를 여기서 다시 구현하지 않는다.
+        #   백테스트도 같은 함수를 부르므로 검증한 규칙과 지시가 같다.
+        #   [v29.54] 오늘 자료가 어제와 같은가. 이력의 기준 종가(px)로
+        #   본다. px가 한쪽이라도 없으면 새 자료로 친다.
+        _새자료 = True
+        _px0 = None
+        if prev:
             _ref0 = F.get('SPY' if region == 'US' else 'EWY')
             _px0 = round(_ref0['cur'], 2) if _ref0 else None
             _새자료 = not (_px0 is not None and prev.get('px') is not None
                            and _px0 == prev.get('px'))
-            #  판정은 `two_day()` 하나다. 백테스트도 같은 함수를 부른다.
-            exec_a, pend_dir, pending = two_day(prev_exec, prev_dir, target,
-                                                새자료=_새자료)
-            if not _새자료:
-                #  조용히 넘어가면 '왜 어제랑 똑같지' 가 된다. 적는다.
-                #  '2일확인' 이 들어가야 배분 관련으로 분류된다
-                #  (ALLOC_FAIL_HINTS). 배분이 안 움직인 이유니까 맞다.
+            if not _새자료 and not score_invalid:
+                # 조용히 넘어가면 '왜 어제랑 똑같지'가 된다. 적는다.
                 FAILS.append(
                     '2일확인:%s 오늘 시세가 어제와 같다(기준 종가 %s) — '
                     '휴장일로 보고 확인을 진행하지 않았다' % (region, _px0))
-        if core_missing:
-            if exec_a > prev_exec:
-                exec_a = prev_exec       # 결측 상태의 매수 지시는 차단
-                buy_blocked = True
-            # [v27.1] 결측 상태에서 계산된 목표는 위험이 과소평가된 값이다.
-            #   그 값으로 '매수 대기'를 걸어두면 다음날 결측이 풀리자마자 이틀째로 간주되어
-            #   즉시 매수가 실행된다(2일 확인이 우회됨). 매수 방향 대기만 취소한다.
-            #   매도 방향 대기는 유지 — 결측이어도 방어는 지연 없이 진행되어야 한다.
-            if pend_dir > 0:
-                pend_dir = 0; pending = None
+        _decision = decide(
+            prev_exec, target,
+            pending_dir=prev_dir, pending_count=prev_count,
+            stuck_dir=prev_stuck_dir, stuck_count=prev_stuck_count,
+            valid=not score_invalid,
+            buy_blocked=bool(core_missing),
+            new_observation=_새자료,
+            first_run=prev is None,
+            gap_days=hist_gap if prev else 0,
+            params=RULES,
+        )
+        exec_a = _decision.exec_alloc
+        pend_dir = _decision.pending_dir
+        pend_count = _decision.pending_count
+        pending = _decision.pending_target
+        stuck_dir = _decision.stuck_dir
+        stuck_count = _decision.stuck_count
+        decide_reason = _decision.reason
+        buy_blocked = _decision.buy_blocked_applied
         ref=F.get('SPY' if region=='US' else 'EWY')
         entry={'date':TODAY,'ver':VERSION,'score':comp,'invalid':score_invalid,
                's1c':round(c['score_v29']),'s1b':round(b['score_v29']),
@@ -3592,7 +3617,9 @@ def main():
                'axes':[[nm,round(sc_,1)] for nm,sc_,_,_ in axes],
                's2':round(s2/s2m*100) if s2m else None,'v4':round(ls['combined']) if ls else None,
                'mode':mode,'trend':tactive,'cap':cap,'target':target,'exec':exec_a,
-               'pending':pending,'pend_dir':pend_dir,
+               'pending':pending,'pend_dir':pend_dir,'pend_count':pend_count,
+               'stuck_dir':stuck_dir,'stuck_count':stuck_count,
+               'decide_reason':decide_reason,
                'px':round(ref['cur'],2) if ref else None}
         if arr and arr[0]['date']==TODAY: arr[0]=entry
         else: arr.insert(0,entry)
@@ -3613,9 +3640,12 @@ def main():
             'band':score_band(c.get('score_v29') or 0)[1],
             'band_i':score_band(c.get('score_v29') or 0)[0],
             'band_note':BAND_NOTE,
-            'cap':cap,'target':target,'exec':exec_a,'prev':prev['exec'] if prev else None,'pending':pending,
+            'cap':cap,'target':target,'alloc_curve':alloc(comp),
+            'exec':exec_a,'prev':prev['exec'] if prev else None,'pending':pending,
             'core_missing':core_missing,'buy_blocked':buy_blocked,'score_invalid':score_invalid,
             'pend_stale':pend_stale,'pend_gap':pend_gap,
+            'pend_count':pend_count,'stuck_dir':stuck_dir,
+            'stuck_count':stuck_count,'decide_reason':decide_reason,
             'hist_gap':hist_gap,'hist_stale':hist_stale,'no_hist':prev is None,
             'prev_date':prev.get('date') if prev else None,
             's1c':round(c['score_v29']),'s1b':round(b['score_v29']),
@@ -3719,24 +3749,50 @@ def main():
              else ('대기 %d건' % _bpend) if _bpend
              else '유지')
     subj='[시장분석] %s %s %s'%(short_date, icon, _tail)
-    write_state_file(cards, hist)
+    # [v29.58] 오늘 지시를 이행 로그에 남긴다. 실제 보유는 사람이
+    #   compliance.py record로 채운다. 기록 실패는 조용히 넘기지
+    #   않되, 지시 자체를 막지는 않는다.
+    for c in cards:
+        if c.get('score_invalid'):
+            continue   # 지시가 없는 날은 지시로 기록하지 않는다
+        try:
+            compliance_log.append_instruction(
+                TODAY, c['region'], c['exec'], target=c['target'],
+                prev_exec=c.get('prev'), score=c['score'],
+                rules_sha256=RULES.sha256)
+        except Exception as e:
+            FAILS.append('이행로그:%s 지시 기록 실패 — %s'
+                         % (c['region'], str(e)[:120]))
+    state_ok = write_state_file(cards, hist)
     sync = build_sync_file(hist)
     # [v29.4] 메일 실패가 실행 실패가 되면 안 된다. 예외가 위로 올라가면
     #   종료코드 1이 되고 Actions 의 state.json 커밋 단계가 통째로 건너뛰어진다.
     #   점수는 이미 기록됐으므로 발송 실패는 경고로만 남긴다.
     global MAIL_RESULT
-    try:
-        if send_mail(subj, html, plain, attach=('대시보드_이력동기화_%s.json'%TODAY.replace('-','')[2:], sync)):
-            print('MAIL SENT')
-    except Exception as e:
-        MAIL_RESULT = {'status': 'failed', 'error': str(e)[:300]}
-        print('MAIL FAILED: %s (state.json·history.json 은 정상 기록됨)' % e)
+    # [v29.56] 같은 날 같은 내용이면 다시 보내지 않는다. Actions 가
+    #   하루 4회 도는데 중복 방지가 없어 메일이 최대 4번 갔다.
+    #   내용이 바뀌면(배분·점수 변화) 서명이 달라져 다시 보낸다 —
+    #   하루 1회로 못 박으면 장중 급변을 놓친다.
+    _mail_sig = hashlib.sha256((subj + '\n' + plain).encode('utf-8')).hexdigest()[:16]
+    _sent = hist.get('mail_sent') or {}
+    if _sent.get('date') == TODAY and _sent.get('sig') == _mail_sig:
+        MAIL_RESULT = {'status': 'duplicate_skipped', 'date': TODAY}
+        print('MAIL SKIPPED — 오늘 같은 내용으로 이미 보냈습니다')
+    else:
+        try:
+            if send_mail(subj, html, plain, attach=('대시보드_이력동기화_%s.json'%TODAY.replace('-','')[2:], sync)):
+                print('MAIL SENT')
+                hist['mail_sent'] = {'date': TODAY, 'sig': _mail_sig}
+                write_json_atomic(HIST_PATH, hist)
+        except Exception as e:
+            MAIL_RESULT = {'status': 'failed', 'error': str(e)[:300]}
+            print('MAIL FAILED: %s (state.json·history.json 은 정상 기록됨)' % e)
     # [v29.37] **발송 결과를 넣어 state 를 다시 쓴다.** 순서를 바꾸지 않는다 —
     #   먼저 점수를 기록하고(위), 그 다음 발송하고, 마지막에 발송 결과만
     #   덧붙인다. 발송이 통째로 죽어도 점수 파일은 이미 자리에 있다.
     #   쓰기는 임시 파일 → 교체라 중간에 끊겨도 반쪽 파일이 남지 않는다.
     if MAIL_RESULT:
-        write_state_file(cards, hist)
+        state_ok = write_state_file(cards, hist) and state_ok
     print('\n'.join(mail_lines))  # Actions 로그 확인용 상세 정보
     print(plain)
 
@@ -3748,6 +3804,10 @@ def main():
     #   **조용한 성공은 이 프로젝트가 금지한 것이다.** 요약을 찍는다.
     issues = []
     minor = []
+    if not state_ok:
+        issues.append('state.json 쓰기 실패 — 대시보드가 옛 숫자를 보여줄 수 있습니다')
+    if MAIL_RESULT and MAIL_RESULT.get('status') in ('failed', 'misconfigured'):
+        minor.append('메일 발송 실패 — 알림이 가지 않았습니다 (배분 기록은 정상)')
     for c in cards:
         rg = c.get('region', '?')
         if c.get('score_invalid'):
