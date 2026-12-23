@@ -392,8 +392,8 @@
   "weight_v4": 0.0
  },
  "rules_sha256": "f22ab69cb8a5bbb5735ae978a71cfe5045a6279179e2a5b928087fcad44df02c",
- "date": "2026-12-23",
- "generated": "2026-12-23T10:58:19+09:00",
+ "date": "2026-12-24",
+ "generated": "2026-12-24T01:38:57+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -484,7 +484,7 @@
    "target": 0,
    "exec": 0.0,
    "alloc_curve": 90.0,
-   "prev_exec": 0,
+   "prev_exec": 0.0,
    "pending": null,
    "pend_stale": false,
    "pend_count": 0,
@@ -495,20 +495,20 @@
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-22",
+   "prev_date": "2026-12-23",
    "trend_active": true,
-   "trend_desc": "전지수 200일선 하회: EWY -24.3%↓",
+   "trend_desc": "전지수 200일선 하회: EWY -23.6%↓",
    "trend_thin": [],
    "trend_rule": "EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
-   "px": 124.61
+   "px": 125.66
   },
   "US": {
    "crash": 0,
-   "bubble": 10,
+   "bubble": 8,
    "score": 0,
    "axes": [
     [
@@ -530,15 +530,15 @@
     [
      "금융환경",
      0.0,
-     0.084,
+     0.088,
      {
-      "value": 0.084,
-      "top": 37.1,
+      "value": 0.088,
+      "top": 36.7,
       "start": 20.0,
       "full": 1.0,
       "n": 2850,
       "score": 0,
-      "asof": "2026-12-11",
+      "asof": "2026-12-18",
       "below": false,
       "floor": null
      }
@@ -560,9 +560,9 @@
      }
     ]
    ],
-   "valuation": 2.23,
+   "valuation": 2.22,
    "valuation_meta": {
-    "주가": "2026-12-21",
+    "주가": "2026-12-22",
     "물가": "2026-11-01",
     "기업이익": "2026-07-01",
     "이익시차": 4,
@@ -578,7 +578,7 @@
    "target": 0,
    "exec": 0.0,
    "alloc_curve": 90.0,
-   "prev_exec": 0,
+   "prev_exec": 0.0,
    "pending": null,
    "pend_stale": false,
    "pend_count": 0,
@@ -589,16 +589,16 @@
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-22",
+   "prev_date": "2026-12-23",
    "trend_active": true,
-   "trend_desc": "전지수 200일선 하회: SPY -1.0%↓, QQQ -2.7%↓",
+   "trend_desc": "전지수 200일선 하회: SPY -1.0%↓, QQQ -2.3%↓",
    "trend_thin": [],
    "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점).",
-   "px": 728.7
+   "px": 729.68
   }
  },
  "briefing": {
@@ -616,10 +616,10 @@
     [
      "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: EWY -24.3%↓",
+     "   추세필터: 전지수 200일선 하회: EWY -23.6%↓",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: SPY -1.0%↓, QQQ -2.7%↓"
+     "   추세필터: 전지수 200일선 하회: SPY -1.0%↓, QQQ -2.3%↓"
     ]
    ],
    [
@@ -633,7 +633,7 @@
     [
      "🇰🇷 한국 밸류 점수 100 — 실질주가 레벨이 역사상 상위입니다 (이익 분모 없음).",
      "🇰🇷 한국 과열 가격 선행 44, 안전자산 외면 70.",
-     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 84.",
+     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 85.",
      "이 숫자들은 배분을 바꾸지 않습니다. 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다."
     ]
    ]
@@ -659,7 +659,7 @@
    },
    {
     "name": "안전자산 외면",
-    "score": 84,
+    "score": 85,
     "used": 1,
     "total": 1,
     "missing": []
@@ -672,7 +672,7 @@
     "axis": "가격 선행",
     "why": "주가가 벌어들이는 것보다 앞서갔나",
     "pct": 89.0,
-    "raw": 1.656,
+    "raw": 1.6571,
     "base": "1971-02~2026-09",
     "n": 14018
    },
@@ -681,8 +681,8 @@
     "name": "나스닥 − 금",
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
-    "pct": 84.0,
-    "raw": 0.2535,
+    "pct": 85.0,
+    "raw": 0.2602,
     "base": "2001-08~2026-09",
     "n": 6276
    }
@@ -713,8 +713,8 @@
     "name": "코스피 − 구리",
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
-    "pct": 87.0,
-    "raw": 0.2448,
+    "pct": 88.0,
+    "raw": 0.2508,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -734,7 +734,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 96.0,
-    "raw": 0.4429,
+    "raw": 0.4454,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -755,6 +755,15 @@
  },
  "hist": {
   "US": [
+   {
+    "date": "2026-12-24",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 8,
+    "exec": 0.0,
+    "px": 729.68
+   },
    {
     "date": "2026-12-23",
     "ver": "v29.58",
@@ -973,6 +982,15 @@
    }
   ],
   "KR": [
+   {
+    "date": "2026-12-24",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0.0,
+    "px": 125.66
+   },
    {
     "date": "2026-12-23",
     "ver": "v29.58",
@@ -1222,8 +1240,8 @@
    "code": "BAMLH0A0HYM2",
    "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
    "used": false,
-   "cur": 3.57,
-   "asof": "2026-12-21"
+   "cur": 3.58,
+   "asof": "2026-12-22"
   },
   {
    "src": "FRED",
@@ -1255,8 +1273,8 @@
    "code": "PCEPILFE",
    "url": "https://fred.stlouisfed.org/series/PCEPILFE",
    "used": false,
-   "cur": 131.312,
-   "asof": "2026-10-01"
+   "cur": 131.71,
+   "asof": "2026-11-01"
   },
   {
    "src": "FRED",
@@ -1277,8 +1295,8 @@
    "code": "VIXCLS",
    "url": "https://fred.stlouisfed.org/series/VIXCLS",
    "used": false,
-   "cur": 17.0,
-   "asof": "2026-12-21"
+   "cur": 17.35,
+   "asof": "2026-12-22"
   },
   {
    "src": "FRED",
@@ -1299,8 +1317,8 @@
    "code": "NFCI",
    "url": "https://fred.stlouisfed.org/series/NFCI",
    "used": true,
-   "cur": -0.433,
-   "asof": "2026-12-11"
+   "cur": -0.438,
+   "asof": "2026-12-18"
   },
   {
    "src": "FRED",
@@ -1310,7 +1328,7 @@
    "code": "CP",
    "url": "https://fred.stlouisfed.org/series/CP",
    "used": false,
-   "cur": 4419.035,
+   "cur": 4424.05,
    "asof": "2026-07-01"
   },
   {
@@ -1321,8 +1339,8 @@
    "code": "SP500",
    "url": "https://fred.stlouisfed.org/series/SP500",
    "used": false,
-   "cur": 7349.16,
-   "asof": "2026-12-21"
+   "cur": 7318.07,
+   "asof": "2026-12-22"
   },
   {
    "src": "FRED",
@@ -1432,7 +1450,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 3.25,
-   "asof": "20261220"
+   "asof": "20261221"
   },
   {
    "src": "ECOS",
@@ -1464,8 +1482,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 1339.3,
-   "asof": "20261222"
+   "cur": 1338.9,
+   "asof": "20261223"
   },
   {
    "src": "ECOS",
@@ -1486,12 +1504,12 @@
    "url": "https://finance.yahoo.com/quote/QQQ",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 669.19,
-   "rsi": 53.0,
-   "zRet": 1.96,
-   "zVol": 0.66,
-   "fromHigh": -0.1191,
-   "vsMa200": -0.0271
+   "cur": 672.37,
+   "rsi": 54.0,
+   "zRet": 1.5,
+   "zVol": 0.01,
+   "fromHigh": -0.1149,
+   "vsMa200": -0.0229
   },
   {
    "sym": "SPY",
@@ -1499,12 +1517,12 @@
    "url": "https://finance.yahoo.com/quote/SPY",
    "role": "축: 미국 추세필터",
    "used": true,
-   "cur": 728.7,
-   "rsi": 51.8,
-   "zRet": 2.35,
-   "zVol": 0.84,
-   "fromHigh": -0.0647,
-   "vsMa200": -0.0105
+   "cur": 729.68,
+   "rsi": 52.3,
+   "zRet": 1.88,
+   "zVol": 0.18,
+   "fromHigh": -0.0634,
+   "vsMa200": -0.0095
   },
   {
    "sym": "VIXY",
@@ -1512,12 +1530,12 @@
    "url": "https://finance.yahoo.com/quote/VIXY",
    "role": "표시용",
    "used": false,
-   "cur": 18.37,
-   "rsi": 44.1,
-   "zRet": -1.57,
-   "zVol": 0.18,
-   "fromHigh": -0.5195,
-   "vsMa200": -0.1793
+   "cur": 18.09,
+   "rsi": 43.2,
+   "zRet": -1.38,
+   "zVol": -0.03,
+   "fromHigh": -0.5268,
+   "vsMa200": -0.1891
   },
   {
    "sym": "EWY",
@@ -1525,12 +1543,12 @@
    "url": "https://finance.yahoo.com/quote/EWY",
    "role": "축: 한국 추세필터",
    "used": true,
-   "cur": 124.61,
-   "rsi": 40.0,
-   "zRet": 0.89,
-   "zVol": 1.29,
-   "fromHigh": -0.4315,
-   "vsMa200": -0.2427
+   "cur": 125.66,
+   "rsi": 41.0,
+   "zRet": 0.55,
+   "zVol": 0.79,
+   "fromHigh": -0.4267,
+   "vsMa200": -0.2362
   },
   {
    "sym": "USD/KRW",
@@ -1538,12 +1556,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1337.3405,
-   "rsi": 52.3,
-   "zRet": -0.48,
+   "cur": 1339.3338,
+   "rsi": 53.7,
+   "zRet": -0.33,
    "zVol": 1.14,
-   "fromHigh": -0.1424,
-   "vsMa200": -0.0428
+   "fromHigh": -0.1412,
+   "vsMa200": -0.0414
   }
  ],
  "limits": {
