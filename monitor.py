@@ -281,7 +281,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.58'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.59'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -1710,7 +1710,6 @@ def layer_us(crash):
     #   S&P 1986~2026 시뮬레이션: CAGR 5.52→5.72%, MaxDD -31.6→-29.9%, 리먼 -32→-30%.
     hyv=hy['cur'] if hy else None
     a2=clip((hyv-3.0)*8.75,0,35) if hyv is not None else 0          # 25 → 35
-    hyh=hy['hist'] if hy else []
     # [v29.6] hyh[63] 은 '63칸 뒤'이지 '3개월 전'이 아니다. BAMLH0A0HYM2 는
     #   일간이고 휴일·결측이 끼면 어긋난다. 날짜로 되돌아본다. 못 찾으면
     #   0 이 아니라 이 성분을 빼는 편이 맞지만, 이 점수는 배분에 반영되지

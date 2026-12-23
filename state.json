@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.58",
+ "version": "v29.59",
  "rules": {
   "alloc_points": [
    [
