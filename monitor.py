@@ -281,7 +281,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.59'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.60'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -2404,6 +2404,19 @@ def composite(region, s1c, s1b, s2, s2max, v4):
 PTS = [(int(x), int(y)) for x, y in RULES.alloc_points]
 
 
+def pending_carries_over(prev, rules_sha256=None):
+    """[v29.60] 직전 이력의 대기·고착 카운트를 이어받아도 되는가.
+
+    같은 규칙(해시)으로 쌓인 카운트만 이어받는다. 버전 문자열은 보지
+    않는다 — 규칙이 그대로인 버전 올림에 진행 중인 확인을 지우지 않기
+    위해서다. 해시가 없는 옛 이력은 출처를 모르므로 이어받지 않는다.
+    """
+    if not prev:
+        return False
+    want = RULES.sha256 if rules_sha256 is None else rules_sha256
+    return prev.get('rules_sha256') == want
+
+
 def two_day(prev_exec, prev_dir, target, 새자료=True):
     """2일 확인/히스테리시스. rules.apply_hysteresis와 같은 판정."""
     return apply_hysteresis(
@@ -3567,8 +3580,14 @@ def main():
         # [v29] 점수 체계가 통째로 바뀌었다. v28 이력에 남은 '대기 방향'은
         #   구 점수 기준으로 잡힌 것이라 그대로 쓰면 첫날 확인 없이 실행된다.
         #   인수인계 10절의 '첫 실행 시 잘못된 배분'이 이 계열의 사고였다.
-        #   버전이 다른 이력이면 대기 방향만 버리고 실행 배분은 유지한다.
-        if prev and prev.get('ver') != VERSION:
+        #   규칙이 다른 이력이면 대기 방향만 버리고 실행 배분은 유지한다.
+        # [v29.60] 판정 기준을 버전 문자열에서 규칙 해시로 바꿨다.
+        #   전에는 VERSION 만 올려도(규칙 변경 없는 v29.59 같은 경우)
+        #   진행 중인 2일 확인 대기와 고착 카운트가 지워졌다. 대기를
+        #   지우면 방어가 하루, 고착은 최대 닷새 늦어진다.
+        #   이제 규칙 해시가 같으면 이어받는다. 해시가 없는 옛 이력은
+        #   어떤 규칙으로 쌓였는지 모르므로 한 번 버린다(종전과 같은 쪽).
+        if prev and not pending_carries_over(prev):
             prev_dir = 0; prev_count = 0
             prev_stuck_dir = 0; prev_stuck_count = 0
         # [v29.58] 판정은 rules.decide() 하나다. 무효·첫 실행·간격 폐기·
@@ -3608,7 +3627,8 @@ def main():
         decide_reason = _decision.reason
         buy_blocked = _decision.buy_blocked_applied
         ref=F.get('SPY' if region=='US' else 'EWY')
-        entry={'date':TODAY,'ver':VERSION,'score':comp,'invalid':score_invalid,
+        entry={'date':TODAY,'ver':VERSION,'rules_sha256':RULES.sha256,
+               'score':comp,'invalid':score_invalid,
                's1c':round(c['score_v29']),'s1b':round(b['score_v29']),
             'axes_detail':[[nm,round(sc_,1),(None if rw is None else round(rw,3)),dt]
                            for nm,sc_,rw,dt in axes],

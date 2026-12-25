@@ -2,6 +2,7 @@
 """개선 제안 1~7의 회귀 테스트. 실행: python3 -m unittest -v"""
 
 import json
+import os
 import tempfile
 import unittest
 from datetime import date
@@ -27,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "f22ab69cb8a5bbb5735ae978a71cfe5045a6279179e2a5b928087fcad44df02c"
+APPROVED_LITERAL = "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740"
 
 
 def row(day, price, score, **kwargs):
@@ -324,6 +325,13 @@ class ComplianceTests(unittest.TestCase):
 class StateFileTests(unittest.TestCase):
     """7. state.json이 현재 코드·규칙과 어긋나지 않는다."""
 
+    # [v29.60] CI는 monitor.py 실행 전에 테스트를 돈다(MR_PRE_RUN=1).
+    #   그 시점의 state.json은 직전 실행이 만든 파일이라, 규칙·버전을
+    #   바꾼 커밋이 들어온 날에는 어긋나는 것이 정상이다. 여기서 멈추면
+    #   state.json을 새로 만들 monitor.py가 영영 돌지 못한다. 그래서
+    #   실행 전 단계에서만 건너뛴다. 규칙 자체는 HashPinTests가 본다.
+    @unittest.skipIf(os.environ.get("MR_PRE_RUN") == "1",
+                     "CI 실행 전 단계: state.json은 곧 monitor.py가 다시 만든다")
     def test_state_matches_code_and_rules(self):
         state = json.loads(
             (BASE_DIR / "state.json").read_text(encoding="utf-8"))
@@ -331,6 +339,34 @@ class StateFileTests(unittest.TestCase):
         self.assertEqual(state["version"], monitor.VERSION)
         self.assertEqual(state["rules_sha256"], RULES.sha256)
         self.assertEqual(state["rules"]["stuck_gap_pp"], RULES.stuck_gap_pp)
+
+
+
+class CpSpreadFreshnessTests(unittest.TestCase):
+    """[v29.60] 자금시장 축(CPSPREAD)도 신선도 한도 안에 있다."""
+
+    def test_cpspread_has_age_limit(self):
+        self.assertEqual(RULES.fred_max_age_dict["CPSPREAD"], 10)
+        self.assertEqual(monitor.FRED_MAX_AGE["CPSPREAD"], 10)
+
+
+class PendingCarryOverTests(unittest.TestCase):
+    """[v29.60] 대기·고착 카운트는 버전이 아니라 규칙 해시로 이어받는다."""
+
+    def test_same_rules_other_version_carries(self):
+        prev = {"ver": "v0.0-old", "rules_sha256": RULES.sha256}
+        self.assertTrue(monitor.pending_carries_over(prev))
+
+    def test_rules_change_drops(self):
+        prev = {"ver": monitor.VERSION, "rules_sha256": "0" * 64}
+        self.assertFalse(monitor.pending_carries_over(prev))
+
+    def test_history_without_hash_drops(self):
+        prev = {"ver": monitor.VERSION}
+        self.assertFalse(monitor.pending_carries_over(prev))
+
+    def test_no_history(self):
+        self.assertFalse(monitor.pending_carries_over(None))
 
 
 if __name__ == "__main__":

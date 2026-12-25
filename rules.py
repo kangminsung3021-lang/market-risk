@@ -146,8 +146,13 @@ class RuleParams:
     )
 
     # 신선도 한도(캘린더 일수). 이보다 묵으면 결측으로 본다.
+    # [v29.60] CPSPREAD(자금시장 축 = DCPF3M − DTB3)를 넣었다. 전에는
+    #   목록에 없어 신선도 검사를 건너뛰었다. 두 일별 계열 중 하나만
+    #   멈춰도 교집합 날짜가 멈추는데, 그 묵은 값으로 축이 계속 계산되고
+    #   결측 가드(매수 차단)도 걸리지 않았다. 다른 일별 계열과 같은 10일.
     fred_max_age: tuple = (
         ("SP500", 10), ("VIXCLS", 10), ("T10Y2Y", 10), ("BAMLH0A0HYM2", 10),
+        ("CPSPREAD", 10),
         ("NFCI", 21), ("ICSA", 21), ("WM2NS", 70), ("CPIAUCSL", 70),
         ("RSXFS", 70), ("PCEPILFE", 100), ("UMCSENT", 100), ("CP", 290),
     )
@@ -312,7 +317,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "f22ab69cb8a5bbb5735ae978a71cfe5045a6279179e2a5b928087fcad44df02c"
+APPROVED_PARAMS_SHA256 = "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740"
 
 
 def clip(value: float, lo: float, hi: float) -> float:

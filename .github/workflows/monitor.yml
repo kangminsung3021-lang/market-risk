@@ -154,6 +154,40 @@ jobs:
       # monitor.py 는 표준 라이브러리만 쓴다(새방_시작용 6절).
       # 그래서 설치 단계가 없다. requirements.txt 가 생기면 여기 추가한다.
 
+      # [v29.60] **CHANGELOG v29.59 3번이 적은 단계가 실제로는 없었다.**
+      #   README 와 CHANGELOG 는 "승인 해시와 다르면 CI 가 실패한다"고
+      #   적었지만 이 파일에 unittest 도 해시 대조도 없었다. 규칙 값을
+      #   바꾼 커밋이 그대로 운영 지시를 냈을 것이다.
+      #
+      #   monitor.py 보다 **먼저** 돈다. 지시(메일·state.json)가 나가기
+      #   전에 멈춰야 의미가 있다. 실패하면 그날 monitor.py 는 돌지 않고,
+      #   아래 '실패 판정' 이 state.json 날짜가 어제라고 빨간불을 켠다.
+      #
+      #   MR_PRE_RUN=1 은 state.json 대조 테스트 하나만 건너뛴다. 실행 전
+      #   state.json 은 직전 실행의 산물이라, 규칙·버전을 바꾼 날에는
+      #   어긋나는 게 정상이고, 그걸로 멈추면 새로 만들 기회가 없다.
+      #   규칙 해시 자체는 다른 테스트와 아래 대조가 본다.
+      - name: 규칙 검증 (단위 테스트·승인 해시 대조)
+        env:
+          MR_PRE_RUN: '1'
+        run: |
+          python -m unittest -v
+          python backtest.py --output "$RUNNER_TEMP/backtest.json" > /dev/null
+          python - "$RUNNER_TEMP/backtest.json" <<'PY'
+          import json, sys
+          sys.path.insert(0, '.')
+          from rules import RULES, APPROVED_PARAMS_SHA256
+          bt = json.load(open(sys.argv[1], encoding='utf-8'))
+          got = bt.get('params_sha256')
+          print('승인 해시   ', APPROVED_PARAMS_SHA256)
+          print('코드 해시   ', RULES.sha256)
+          print('백테스트 해시', got)
+          if not (got == RULES.sha256 == APPROVED_PARAMS_SHA256):
+              print('::error::규칙 해시가 승인 해시와 다릅니다. '
+                    'rules.py·테스트 리터럴·CHANGELOG.md 를 함께 바꾸십시오.')
+              sys.exit(1)
+          PY
+
       # [v29.59] **이행 로그가 매일 버려지고 있었다.** compliance.jsonl 은
       #   .gitignore 에 있고(실제 보유 비중이 들어가므로 공개 저장소에
       #   올리지 않는다) 아래 커밋 단계는 state.json·history.json 만

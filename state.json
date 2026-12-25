@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.59",
+ "version": "v29.60",
  "rules": {
   "alloc_points": [
    [
@@ -363,6 +363,7 @@
    "VIXCLS": 10,
    "T10Y2Y": 10,
    "BAMLH0A0HYM2": 10,
+   "CPSPREAD": 10,
    "NFCI": 21,
    "ICSA": 21,
    "WM2NS": 70,
@@ -391,7 +392,7 @@
   "weight_bubble": 0.0,
   "weight_v4": 0.0
  },
- "rules_sha256": "f22ab69cb8a5bbb5735ae978a71cfe5045a6279179e2a5b928087fcad44df02c",
+ "rules_sha256": "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740",
  "date": "2026-12-25",
  "generated": "2026-12-25T11:45:54+09:00",
  "fails": [],
