@@ -31,7 +31,7 @@ import io
 import json
 import math
 import statistics
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -41,6 +41,23 @@ def _finite(name: str, value: float) -> float:
     value = float(value)
     if not math.isfinite(value):
         raise ValueError(f"{name}은(는) 유한한 숫자여야 합니다: {value!r}")
+    return value
+
+
+def _freeze(value):
+    """덮어쓰기 값을 해시 가능한 불변 형태로 바꾼다(리스트 → 튜플)."""
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(v) for v in value)
+    if isinstance(value, bool) or isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return float(value)
+    return value
+
+
+def _thaw(value):
+    if isinstance(value, tuple):
+        return [_thaw(v) for v in value]
     return value
 
 
@@ -178,6 +195,35 @@ class RuleParams:
     weight_bubble: float = 0.0
     weight_v4: float = 0.0
 
+    # ── [v29.61] 단기 추세 캡·환율 복귀 판정·지역별 덮어쓰기 ─────────
+    # 목적("흔적이 있는 위기는 일찍, 없는 위기는 늦게라도 줄인다")에 맞춰
+    # 과거 하락 구간(미국 1972~ 15개, 한국 1995~ 26개, 반등 25% 기준)으로
+    # 고른 값이다. 전부 통과에 맞춘 극단값 대신 한 칸 흔들어도 덜 무너지는
+    # 쪽을 골랐다. 근거와 비교표는 CHANGELOG v29.61.
+    #
+    # short_trend_ma_days: 0이면 끈다. 켜면 추세 기준 지수가 전부 이 일수
+    #   이동평균 아래일 때 캡을 short_trend_cap으로 더 낮춘다. monitor.py가
+    #   이미 계산하는 20·50일선만 쓸 수 있다.
+    short_trend_ma_days: int = 0
+    short_trend_cap: float = 100.0
+    # fx_reentry_gate: 켜면 원달러 월말환율이 3개월 전보다 낮을 때(원화가
+    #   다시 강해지는 중) 환율 축 점수를 0으로 둔다. 전년 대비는 위기가
+    #   끝난 뒤에도 1년 가까이 높게 남아(1998·2009) 복귀를 막았다.
+    fx_reentry_gate: bool = False
+
+    # 지역별 덮어쓰기: (지역, ((필드, 값), ...)). 배분·점수·추세 판정은
+    # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
+    # 않은 항목과 화면 표시 전용 축(실질주가 등)에 쓰인다.
+    #   US: 만점 백분위 99→90, 금융환경 축 계수 0.7→1.0.
+    #   KR: 만점 백분위 99→95, EWY 50일선 아래면 캡 50%, 환율 복귀 판정 켬.
+    region_overrides: tuple = (
+        ("US", (("pct_hi", 90.0), ("nfci_axis_scale", 1.0))),
+        ("KR", (("pct_hi", 95.0),
+                ("short_trend_ma_days", 50),
+                ("short_trend_cap", 50.0),
+                ("fx_reentry_gate", True))),
+    )
+
     def __post_init__(self) -> None:
         points = tuple((float(x), float(y)) for x, y in self.alloc_points)
         object.__setattr__(self, "alloc_points", points)
@@ -248,6 +294,28 @@ class RuleParams:
         _finite("nfci_axis_scale", self.nfci_axis_scale)
         if not self.core_us or not self.core_kr:
             raise ValueError("core_us/core_kr은 비어 있을 수 없습니다")
+        if self.short_trend_ma_days not in (0, 20, 50):
+            raise ValueError("short_trend_ma_days는 0, 20, 50 중 하나여야 합니다")
+        _finite("short_trend_cap", self.short_trend_cap)
+        if not (0.0 <= self.short_trend_cap <= 100.0):
+            raise ValueError("short_trend_cap은 0~100%여야 합니다")
+        overrides = tuple(
+            (str(region), tuple((str(k), _freeze(v)) for k, v in pairs))
+            for region, pairs in self.region_overrides
+        )
+        object.__setattr__(self, "region_overrides", overrides)
+        names = {f.name for f in fields(self)} - {"region_overrides"}
+        seen = set()
+        for region, pairs in overrides:
+            if region not in ("US", "KR"):
+                raise ValueError(f"region_overrides의 지역은 US/KR만 됩니다: {region}")
+            if region in seen:
+                raise ValueError(f"region_overrides에 {region}이 두 번 있습니다")
+            seen.add(region)
+            for key, _ in pairs:
+                if key not in names:
+                    raise ValueError(f"region_overrides[{region}]에 알 수 없는 필드: {key}")
+            self.for_region(region)   # 덮어쓴 결과도 같은 검사를 통과해야 한다
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, object]) -> "RuleParams":
@@ -277,6 +345,13 @@ class RuleParams:
         for name in ("core_us", "core_kr"):
             if name in data:
                 data[name] = tuple(data[name])  # type: ignore[arg-type]
+        if "region_overrides" in data:
+            raw = data["region_overrides"]
+            items = raw.items() if isinstance(raw, Mapping) else raw
+            data["region_overrides"] = tuple(
+                (region, tuple((pairs.items() if isinstance(pairs, Mapping) else pairs)))
+                for region, pairs in items
+            )
         return cls(**data)  # type: ignore[arg-type]
 
     def to_dict(self) -> dict:
@@ -290,7 +365,19 @@ class RuleParams:
         data["fred_max_age"] = dict(self.fred_max_age)
         data["core_us"] = list(self.core_us)
         data["core_kr"] = list(self.core_kr)
+        data["region_overrides"] = {
+            region: {k: _thaw(v) for k, v in pairs}
+            for region, pairs in self.region_overrides
+        }
         return data
+
+    def for_region(self, region: str) -> "RuleParams":
+        """지역 규칙. 덮어쓰기가 없는 지역은 기본 규칙 그대로다."""
+        pairs = dict(self.region_overrides).get(region, ())
+        data = dict(pairs)
+        if not data and not self.region_overrides:
+            return self
+        return replace(self, region_overrides=(), **data)
 
     # monitor.py가 dict 모양으로 읽는 편의 접근자. 값의 출처는 위 필드다.
     @property
@@ -317,7 +404,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740"
+APPROVED_PARAMS_SHA256 = "76bb325a6be8fd0a20bda8cb1d1911a7ba2dcb758423ef510e0198cbb8fc9aba"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -542,6 +629,27 @@ def trend_cap_from_signals(
     if below:
         return params.trend_cap_partial
     return params.trend_cap_clear
+
+
+def apply_short_trend_cap(
+    cap: float,
+    short_below_flags: Sequence[bool | None],
+    *,
+    params: RuleParams = RULES,
+) -> float:
+    """[v29.61] 단기 추세 캡. 기준 지수가 전부 단기선 아래면 캡을 더 낮춘다.
+
+    꺼져 있거나(short_trend_ma_days=0) 자료가 하나라도 없으면 캡을
+    바꾸지 않는다. 결측 처리는 200일선 판정(부분 캡)이 이미 맡는다.
+    """
+    cap = clip(cap, 0.0, 100.0)
+    if not params.short_trend_ma_days or not short_below_flags:
+        return cap
+    if any(flag is None for flag in short_below_flags):
+        return cap
+    if all(short_below_flags):
+        return min(cap, params.short_trend_cap)
+    return cap
 
 
 def target_allocation(

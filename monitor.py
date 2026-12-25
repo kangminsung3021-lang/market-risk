@@ -31,7 +31,7 @@ from datetime import datetime, timezone, timedelta
 # 같은 함수를 써야 검증한 규칙과 실제 지시가 갈라지지 않는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rules import (RULES, alloc_from_score, apply_hysteresis, decide,
-                   percentile_of, pct_score, trend_cap_from_signals)
+                   percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -281,7 +281,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.60'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.61'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -776,6 +776,16 @@ def split_fails(fails):
 #   매일 돌면 1일, 금→월이면 3일. 4일을 넘으면 실행을 건너뛴 것이므로
 #   '이틀 연속'이라는 전제가 깨진다. 그때는 대기 방향을 버리고 다시 받는다.
 MAX_PEND_GAP_DAYS = RULES.max_pending_gap_days
+
+
+def _eom_change(eom, last_m, months):
+    """[v29.61] 월말환율의 N개월 전 대비 변화율. 그 달 값이 없으면 None."""
+    _y, _m = int(last_m[:4]), int(last_m[4:6])
+    t = _y * 12 + (_m - 1) - months
+    base = '%04d%02d' % (t // 12, t % 12 + 1)
+    if base not in eom or not eom[base][1]:
+        return None
+    return eom[last_m][1] / eom[base][1] - 1.0
 
 
 def _months_behind(tstr):
@@ -1550,6 +1560,9 @@ def fetch_all(prev_stats=None):
             'cur': _cur, 'prev': _prv, 'date': last_m,
             'asof_day': eom[last_m][0], 'base_date': prev_m,
             'yoy': (_cur / _prv - 1) * 100.0,
+            # [v29.61] 3개월 전 대비. 환율 복귀 판정(fx_reentry_gate)용.
+            #   달력으로 찾고, 없으면 None(판정을 걸지 않는다).
+            'mom3': _eom_change(eom, last_m, 3),
             'hist': [eom[m][1] for m in months]}
     except Exception as e:
         FAILS.append('ECOS:usdkrw_eom(%s)' % str(e)[:40])
@@ -2054,9 +2067,20 @@ BAND_NOTE = ('0~100 눈금을 배분 곡선의 마디(20·40·60·80)로 끊은 
              '그달 최고는 7.5점이었고 그 뒤 S&P 는 -43% 를 잃었습니다.')
 
 
+# [v29.61] 축이 어느 지역 규칙(만점 백분위 등)을 쓰는지. 여기 없는 축
+#   (실질주가 같은 표시 전용 축)은 기본 규칙을 쓴다.
+AXIS_REGION = {'인플레': 'US', '금융환경': 'US', '자금시장': 'US',
+               '경상수지': 'KR', '원달러': 'KR', '주택가격': 'KR'}
+
+
+def _axis_params(axis):
+    rg = AXIS_REGION.get(axis)
+    return RULES.for_region(rg) if rg else RULES
+
+
 def _pct_score(axis, value):
     """백분위 → 0~100 점수. 식은 rules.pct_score 하나다."""
-    return pct_score(PCT_TABLE.get(axis) or {}, value, RULES)
+    return pct_score(PCT_TABLE.get(axis) or {}, value, _axis_params(axis))
 
 
 def _axis_ctx(axis, value):
@@ -2087,13 +2111,13 @@ def axis_detail(axis, value, asof=None):
     """
     tab = PCT_TABLE.get(axis) or {}
     if value is None:
-        return {'value': None, 'top': None, 'start': 100 - PCT_LO,
-                'full': 100 - PCT_HI, 'n': PCT_N.get(axis), 'asof': asof}
+        return {'value': None, 'top': None, 'start': 100 - _axis_params(axis).pct_lo,
+                'full': 100 - _axis_params(axis).pct_hi, 'n': PCT_N.get(axis), 'asof': asof}
     p = _pct_of(axis, value)
     ks = sorted(tab)
     below = bool(ks) and value <= tab[ks[0]]
     return {'value': round(value, 4), 'top': round(100 - p, 1),
-            'start': 100 - PCT_LO, 'full': 100 - PCT_HI,
+            'start': 100 - _axis_params(axis).pct_lo, 'full': 100 - _axis_params(axis).pct_hi,
             'n': PCT_N.get(axis), 'score': round(_pct_score(axis, value), 1),
             'asof': asof, 'below': below,
             'floor': (100 - float(ks[0])) if below else None}
@@ -2132,7 +2156,7 @@ def us_crash_v29():
     base2, _bd2 = _fred_back('NFCI', 364, tol=21, step_days=7)
     if h and base2 is not None:
         chg = h[-1] - base2
-        s2 = _pct_score('금융환경', chg) * RULES.nfci_axis_scale   # [v29.58] 0.7은 rules.py 해시 안
+        s2 = _pct_score('금융환경', chg) * RULES.for_region('US').nfci_axis_scale   # [v29.61] 미국 규칙 1.0(기본 0.7). rules.py 해시 안
     parts.append(('금융환경', round(s2, 1), None if chg is None else round(chg, 3),
                   axis_detail('금융환경', chg, _fred_asof('NFCI'))))
 
@@ -2196,6 +2220,14 @@ def kr_crash_v29(us_score):
         fx = e['yoy']
         s2 = _pct_score('원달러', fx)
         _fxd = e.get('asof_day') or e.get('date')
+        # [v29.61] 환율 복귀 판정. 원화가 3개월 전보다 강해졌으면 전년 대비가
+        #   아직 높아도 환율 축을 끈다. 전년 대비는 위기 뒤 1년 가까이 높게
+        #   남아 1998·2009 복귀를 7~11개월 늦췄다. 3개월 변화를 모르면 끄지 않는다.
+        if (RULES.for_region('KR').fx_reentry_gate and e.get('mom3') is not None
+                and e['mom3'] < 0 and s2 > 0):
+            FALLBACKS.append(('usdkrw_eom', '원화 3개월 강세(%.1f%%) — 환율 축 %.0f점을 0으로'
+                              % (e['mom3'] * 100, s2)))
+            s2 = 0.0
     parts.append(('환율', round(s2, 1), None if fx is None else round(fx, 2),
                   axis_detail('원달러', fx, _fxd)))
 
@@ -2425,12 +2457,39 @@ def two_day(prev_exec, prev_dir, target, 새자료=True):
     )
 
 
-def alloc(score):
-    """붕괴 점수 → 주식 비중(%). rules.alloc_from_score와 같은 판정."""
-    return alloc_from_score(score, RULES)
+def alloc(score, region=None):
+    """붕괴 점수 → 주식 비중(%). rules.alloc_from_score와 같은 판정.
+
+    [v29.61] 배분 곡선이 지역마다 다르다. region을 주면 그 지역 규칙을 쓴다.
+    """
+    return alloc_from_score(score, RULES.for_region(region) if region else RULES)
 
 
 def trend_filter(region):
+    """200일선 캡에 [v29.61] 단기 추세 캡을 덧씌운다.
+
+    단기 추세 캡은 지역 규칙(short_trend_ma_days)이 켜진 지역만 걸린다.
+    현재 한국만: EWY 가 50일선 아래면 캡 50%. 2026-02 처럼 200일선 한참
+    위에서 한 달 만에 −20% 빠지는 하락을 200일선은 잡지 못했다.
+    """
+    cap, desc, active = _trend_filter_200(region)
+    P = RULES.for_region(region)
+    if not P.short_trend_ma_days:
+        return cap, desc, active
+    refs = ['SPY','QQQ'] if region=='US' else ['EWY']
+    key = 'vsMa%d' % P.short_trend_ma_days
+    flags = []
+    for s in refs:
+        d = F.get(s)
+        flags.append(None if not d or d.get(key) is None else d[key] < 0)
+    new_cap = int(apply_short_trend_cap(cap, flags, params=P))
+    if new_cap < cap:
+        return new_cap, '%s · %d일선 하회 — 단기 캡 %d%%' % (desc, P.short_trend_ma_days, new_cap), True
+    return cap, desc, active
+
+
+def _trend_filter_200(region):
+    P = RULES.for_region(region)
     refs=['SPY','QQQ'] if region=='US' else ['EWY']
     below=avail=0; parts=[]
     for s in refs:
@@ -2441,7 +2500,7 @@ def trend_filter(region):
         else: parts.append('%s +%.1f%%'%(s,d['vsMa200']*100))
     if avail==0:
         # 자료 없음은 '추세 정상'이 아니다. 불완전 자료와 같은 부분 캡을 쓰고 발동으로 표시한다.
-        return int(trend_cap_from_signals([], params=RULES)),'데이터없음 — 부분 캡',True
+        return int(trend_cap_from_signals([], params=P)),'데이터없음 — 부분 캡',True
     # [v29.56] 미국 지수 둘 중 하나만 받았으면 전량이탈(캡 0%)로
     #   단정하지 않는다. 전에는 하나만 받고 그게 200일선 아래면
     #   below>=avail(1>=1)이라 캡 0%였다. 둘 다 받았으면 캡 50%인
@@ -2449,7 +2508,7 @@ def trend_filter(region):
     #   반대로 하나만 위여도 다른 하나를 모르므로 캡 100%로 단정하지
     #   않는다. 불완전하면 부분 캡 50%로 두고 그 사실을 적는다.
     if avail < len(refs):
-        return int(RULES.trend_cap_incomplete), ('추세 자료 불완전(%d/%d 수신) — 부분 캡: %s'
+        return int(P.trend_cap_incomplete), ('추세 자료 불완전(%d/%d 수신) — 부분 캡: %s'
                     % (avail, len(refs), ', '.join(parts))), True
     # v25: 전량이탈 양국 공통 — 한국 코스피 일간 1990~2026 전 구간 검증 (10개 위기 전부 우위: IMF -12%/-59%, 리먼 -2%/-45%, 코로나 -3%/-30%)
     #
@@ -2468,14 +2527,14 @@ def trend_filter(region):
         #   반복 재진입해 2022 낙폭이 -15%까지 벌어졌다.
         #   미국은 적용하지 않는다: 같은 규칙에서 리먼 방어가 -11→-17%로 악화됐다
         #   (한국은 급락 후 V자 반등이 많고, 미국은 완만한 장기 하락이 많은 차이).
-        if region=='KR' and RULES.kr_early_reentry_enabled:
+        if region=='KR' and P.kr_early_reentry_enabled:
             d=F.get('EWY')
             if d and d.get('vsMa50') is not None and d.get('vsMa20') is not None \
                and d['vsMa50']>0 and d['vsMa20']>0:
-                return int(trend_cap_from_signals([True], early_reentry=True, params=RULES)),'200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: '+', '.join(parts),False
-        return int(RULES.trend_cap_all_below),'전지수 200일선 하회: '+', '.join(parts),True
-    if below>0: return int(RULES.trend_cap_partial),'일부 200일선 하회: '+', '.join(parts),True
-    return int(RULES.trend_cap_clear),'200일선 상회: '+', '.join(parts),False
+                return int(trend_cap_from_signals([True], early_reentry=True, params=P)),'200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: '+', '.join(parts),False
+        return int(P.trend_cap_all_below),'전지수 200일선 하회: '+', '.join(parts),True
+    if below>0: return int(P.trend_cap_partial),'일부 200일선 하회: '+', '.join(parts),True
+    return int(P.trend_cap_clear),'200일선 상회: '+', '.join(parts),False
 
 # ── 이력 / 메일 ───────────────────────────────────────────────
 def load_hist():
@@ -2684,7 +2743,7 @@ def brief_why(c):
         #    실행 배분입니다" 가 되어 **산수가 안 맞는 문장**이 찍힌다.
         #    사용자의 첫 실전 실행에서 정확히 그렇게 나왔다(11-Z).
         out.append('   배분곡선 %d%% · 추세필터 캡 %d%% → 작은 쪽 %d%% 가 목표입니다. 캡이 이겼습니다.'
-                   % (alloc(c['score']), c['cap'], c['target']))
+                   % (alloc(c['score'], c.get('region')), c['cap'], c['target']))
         if c['exec'] != c['target'] and c.get('pending') is not None:
             out.append('   오늘 실행은 %d%% 그대로입니다 — 2일 확인을 기다립니다.'
                        % c['exec'])
@@ -3446,7 +3505,7 @@ def main():
             judge += ' (참고: ' + ', '.join(ref) + ' — 배분 미반영)'
         cap,tdesc,tactive = trend_filter(region)
         tthin = trend_thin(region)
-        target=min(alloc(comp),cap)
+        target=min(alloc(comp, region),cap)
         # [v26 결측 가드] 핵심 지표가 완전 결측이면 위험이 과소평가된다.
         #   2026-07-31 실사고: VIXY(전일 붕괴점수의 42% 기여) 결측 → 붕괴 97→23으로
         #   급락 → 배분 20%→65% 매수 지시. VIXY가 z=1.2만 됐어도 배분은 35%였음.
@@ -3616,7 +3675,7 @@ def main():
             new_observation=_새자료,
             first_run=prev is None,
             gap_days=hist_gap if prev else 0,
-            params=RULES,
+            params=RULES.for_region(region),
         )
         exec_a = _decision.exec_alloc
         pend_dir = _decision.pending_dir
@@ -3659,7 +3718,7 @@ def main():
             'band':score_band(c.get('score_v29') or 0)[1],
             'band_i':score_band(c.get('score_v29') or 0)[0],
             'band_note':BAND_NOTE,
-            'cap':cap,'target':target,'alloc_curve':alloc(comp),
+            'cap':cap,'target':target,'alloc_curve':alloc(comp, region),
             'exec':exec_a,'prev':prev['exec'] if prev else None,'pending':pending,
             'core_missing':core_missing,'buy_blocked':buy_blocked,'score_invalid':score_invalid,
             'pend_stale':pend_stale,'pend_gap':pend_gap,

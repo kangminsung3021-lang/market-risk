@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740"
+APPROVED_LITERAL = "76bb325a6be8fd0a20bda8cb1d1911a7ba2dcb758423ef510e0198cbb8fc9aba"
 
 
 def row(day, price, score, **kwargs):
@@ -371,3 +371,56 @@ class PendingCarryOverTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegionOverrideTests(unittest.TestCase):
+    """[v29.61] 지역별 규칙, 단기 추세 캡, 환율 복귀 판정."""
+
+    def test_region_values(self):
+        us, kr = RULES.for_region("US"), RULES.for_region("KR")
+        self.assertEqual((us.pct_hi, us.nfci_axis_scale), (90.0, 1.0))
+        self.assertEqual(us.short_trend_ma_days, 0)
+        self.assertFalse(us.fx_reentry_gate)
+        self.assertEqual(kr.pct_hi, 95.0)
+        self.assertEqual(kr.alloc_points, RULES.alloc_points)   # 곡선은 기본 그대로
+        self.assertEqual((kr.short_trend_ma_days, kr.short_trend_cap), (50, 50.0))
+        self.assertTrue(kr.fx_reentry_gate)
+        # 기본 필드는 바뀌지 않았다(표시 전용 축 등이 쓴다)
+        self.assertEqual((RULES.pct_hi, RULES.nfci_axis_scale), (99.0, 0.7))
+
+    def test_overrides_are_in_hash_and_roundtrip(self):
+        self.assertNotEqual(RuleParams(region_overrides=()).sha256, APPROVED_LITERAL)
+        again = RuleParams.from_mapping(RULES.to_dict())
+        self.assertEqual(again, RULES)
+        self.assertEqual(again.sha256, RULES.sha256)
+
+    def test_unknown_override_rejected(self):
+        with self.assertRaises(ValueError):
+            RuleParams(region_overrides=(("US", (("no_such", 1),)),))
+        with self.assertRaises(ValueError):
+            RuleParams(region_overrides=(("JP", (("pct_hi", 90.0),)),))
+        with self.assertRaises(ValueError):
+            RuleParams(region_overrides=(("US", (("pct_hi", 70.0),)),))  # pct_lo 80보다 작다
+
+    def test_short_trend_cap(self):
+        from rules import apply_short_trend_cap
+        kr = RULES.for_region("KR")
+        self.assertEqual(apply_short_trend_cap(100, [True], params=kr), 50.0)
+        self.assertEqual(apply_short_trend_cap(0, [True], params=kr), 0.0)
+        self.assertEqual(apply_short_trend_cap(100, [False], params=kr), 100.0)
+        self.assertEqual(apply_short_trend_cap(100, [None], params=kr), 100.0)
+        self.assertEqual(apply_short_trend_cap(100, [True], params=RULES.for_region("US")), 100.0)
+
+    def test_eom_change(self):
+        eom = {"202608": ("20260831", 1400.0), "202611": ("20261130", 1330.0)}
+        self.assertAlmostEqual(monitor._eom_change(eom, "202611", 3), 1330.0 / 1400.0 - 1)
+        self.assertIsNone(monitor._eom_change(eom, "202611", 12))
+
+    def test_monitor_uses_region_rules(self):
+        from rules import alloc_from_score, pct_score
+        self.assertEqual(monitor.alloc(10, "KR"), alloc_from_score(10, RULES.for_region("KR")))
+        tab = RULES.pct_table_dict["자금시장"]
+        self.assertEqual(monitor._pct_score("자금시장", 0.70),
+                         pct_score(tab, 0.70, RULES.for_region("US")))
+        self.assertEqual(monitor._axis_params("주택가격").pct_hi, 95.0)
+        self.assertEqual(monitor._axis_params("인플레").pct_hi, 90.0)
