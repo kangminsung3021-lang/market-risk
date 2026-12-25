@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.61",
+ "version": "v29.62",
  "rules": {
   "alloc_points": [
    [
@@ -35,7 +35,7 @@
   "hysteresis_band_pp": 15.0,
   "confirmation_observations": 2,
   "max_pending_gap_days": 4,
-  "trend_cap_all_below": 0.0,
+  "trend_cap_all_below": 25.0,
   "trend_cap_partial": 50.0,
   "trend_cap_incomplete": 50.0,
   "trend_cap_clear": 100.0,
@@ -401,13 +401,11 @@
    },
    "KR": {
     "pct_hi": 95.0,
-    "short_trend_ma_days": 50,
-    "short_trend_cap": 50.0,
     "fx_reentry_gate": true
    }
   }
  },
- "rules_sha256": "76bb325a6be8fd0a20bda8cb1d1911a7ba2dcb758423ef510e0198cbb8fc9aba",
+ "rules_sha256": "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf",
  "date": "2026-12-25",
  "generated": "2026-12-25T11:45:54+09:00",
  "fails": [],
@@ -1402,13 +1400,13 @@
   {
    "src": "ECOS",
    "key": "ca_hist",
-   "name": "경상수지 12개월 누적",
+   "name": "경상수지 월별(백만달러) — 축은 12개월 누적",
    "role": "축: 한국 대외수지",
    "code": "301Y013/000000",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
    "cur": 50359.0,
-   "asof": "202610"
+   "asof": "2026-10"
   },
   {
    "src": "ECOS",
@@ -1419,7 +1417,7 @@
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
    "cur": 1341.1,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
@@ -1430,7 +1428,7 @@
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
    "cur": 102.74,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
@@ -1441,7 +1439,7 @@
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": false,
    "cur": 256.4,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
@@ -1452,7 +1450,7 @@
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": false,
    "cur": 120.4,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
@@ -1463,7 +1461,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 103.7,
-   "asof": "202610"
+   "asof": "2026-10"
   },
   {
    "src": "ECOS",
@@ -1474,7 +1472,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 293.57,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
@@ -1485,7 +1483,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 3.25,
-   "asof": "20261222"
+   "asof": "2026-12-22"
   },
   {
    "src": "ECOS",
@@ -1496,18 +1494,18 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 129.27,
-   "asof": "202611"
+   "asof": "2026-11"
   },
   {
    "src": "ECOS",
    "key": "ca",
-   "name": "경상수지(최신)",
+   "name": "경상수지 최신 월(백만달러)",
    "role": "표시용",
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 50359.0,
-   "asof": "202610"
+   "asof": "2026-10"
   },
   {
    "src": "ECOS",
@@ -1518,7 +1516,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 1335.4,
-   "asof": "20261224"
+   "asof": "2026-12-24"
   },
   {
    "src": "ECOS",
@@ -1529,7 +1527,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 826.79,
-   "asof": "20261224"
+   "asof": "2026-12-24"
   }
  ],
  "tickers": [
@@ -1652,5 +1650,671 @@
   "시작": 80.0,
   "만점": 99.0,
   "설명": "80%부터 점수가 시작해 99%에서 100점. 중간 구간은 0. 롤링 z를 쓰던 v29.0은 위기가 길어지면 점수가 떨어져 2009-03 낙폭 -56.5%에 26점이 나왔다."
- }
+ },
+ "rules_region": {
+  "US": {
+   "alloc_points": [
+    [
+     0.0,
+     90.0
+    ],
+    [
+     20.0,
+     70.0
+    ],
+    [
+     40.0,
+     50.0
+    ],
+    [
+     60.0,
+     20.0
+    ],
+    [
+     80.0,
+     0.0
+    ],
+    [
+     100.0,
+     0.0
+    ]
+   ],
+   "pct_lo": 80.0,
+   "pct_hi": 90.0,
+   "nfci_axis_scale": 1.0,
+   "trend_cap_all_below": 25.0,
+   "trend_cap_partial": 50.0,
+   "fx_reentry_gate": false,
+   "short_trend_ma_days": 0,
+   "hysteresis_band_pp": 15.0,
+   "confirmation_observations": 2,
+   "stuck_gap_pp": 10.0,
+   "stuck_observations": 5
+  },
+  "KR": {
+   "alloc_points": [
+    [
+     0.0,
+     90.0
+    ],
+    [
+     20.0,
+     70.0
+    ],
+    [
+     40.0,
+     50.0
+    ],
+    [
+     60.0,
+     20.0
+    ],
+    [
+     80.0,
+     0.0
+    ],
+    [
+     100.0,
+     0.0
+    ]
+   ],
+   "pct_lo": 80.0,
+   "pct_hi": 95.0,
+   "nfci_axis_scale": 0.7,
+   "trend_cap_all_below": 25.0,
+   "trend_cap_partial": 50.0,
+   "fx_reentry_gate": true,
+   "short_trend_ma_days": 0,
+   "hysteresis_band_pp": 15.0,
+   "confirmation_observations": 2,
+   "stuck_gap_pp": 10.0,
+   "stuck_observations": 5
+  }
+ },
+ "crisis_table": {
+  "rules_sha256": "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf",
+  "version": "v29.62",
+  "definition": "고점 대비 −15% 이상 하락. 바닥에서 25% 반등하면 다음 하락은 새 구간. 일별 종가.",
+  "pass_rule": "흔적(고점 직전 21거래일 안에 기존 규칙 붕괴 점수 20점 이상)이 있으면 고점 당일 보유 50% 이하, 없으면 −20%(닿지 않으면 바닥)에서 50% 이하.",
+  "assumptions": "현금 수익 0, 배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용.",
+  "regions": {
+   "US": {
+    "label": "미국",
+    "index": "S&P500",
+    "start": "1972-10-02",
+    "end": "2026-08-20",
+    "pass": 15,
+    "n": 15,
+    "pass_15": 21,
+    "n_15": 21,
+    "avoid_pct": 66,
+    "missed_rebound_pp": 25.7,
+    "calm_cost_pp": -2.1,
+    "cagr_pct": 8.89,
+    "cagr_cash0_pct": 6.22,
+    "cash_rate": "미국 국채 3개월(DTB3)",
+    "buy_hold_cagr_pct": 8.19,
+    "mdd_pct": -18.0,
+    "note": "위기별 지표·회피율·놓친 반등은 현금 수익 0 기준",
+    "crises": [
+     {
+      "peak": "1973-01-11",
+      "trough": "1974-10-03",
+      "drop_pct": -48.2,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -6.5,
+      "avoided_pct": 87,
+      "reentry_days": 685,
+      "ok": true
+     },
+     {
+      "peak": "1976-09-21",
+      "trough": "1978-03-06",
+      "drop_pct": -19.4,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 70.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -6.8,
+      "avoided_pct": 65,
+      "reentry_days": 1688,
+      "ok": true
+     },
+     {
+      "peak": "1980-02-13",
+      "trough": "1980-03-27",
+      "drop_pct": -17.1,
+      "trace": true,
+      "driver": "인플레",
+      "pos_peak": 5.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -0.8,
+      "avoided_pct": 95,
+      "reentry_days": 936,
+      "ok": true
+     },
+     {
+      "peak": "1980-11-28",
+      "trough": "1982-08-12",
+      "drop_pct": -27.1,
+      "trace": true,
+      "driver": "인플레",
+      "pos_peak": 5.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -1.4,
+      "avoided_pct": 95,
+      "reentry_days": 68,
+      "ok": true
+     },
+     {
+      "peak": "1987-08-25",
+      "trough": "1987-12-04",
+      "drop_pct": -33.5,
+      "trace": true,
+      "driver": "금융환경",
+      "pos_peak": 20.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -2.4,
+      "avoided_pct": 93,
+      "reentry_days": 189,
+      "ok": true
+     },
+     {
+      "peak": "1990-07-16",
+      "trough": "1990-10-11",
+      "drop_pct": -19.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -10.9,
+      "avoided_pct": 46,
+      "reentry_days": 159,
+      "ok": true
+     },
+     {
+      "peak": "1998-07-17",
+      "trough": "1998-08-31",
+      "drop_pct": -19.3,
+      "trace": true,
+      "driver": "자금시장",
+      "pos_peak": 25.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -0.9,
+      "avoided_pct": 95,
+      "reentry_days": 127,
+      "ok": true
+     },
+     {
+      "peak": "2000-03-24",
+      "trough": "2002-10-09",
+      "drop_pct": -49.1,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -23.2,
+      "avoided_pct": 53,
+      "reentry_days": 189,
+      "ok": true
+     },
+     {
+      "peak": "2007-10-09",
+      "trough": "2009-03-09",
+      "drop_pct": -56.8,
+      "trace": true,
+      "driver": "자금시장",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 88,
+      "ok": true
+     },
+     {
+      "peak": "2010-04-23",
+      "trough": "2010-07-02",
+      "drop_pct": -16.0,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -14.4,
+      "avoided_pct": 10,
+      "reentry_days": 33,
+      "ok": true
+     },
+     {
+      "peak": "2011-04-29",
+      "trough": "2011-10-03",
+      "drop_pct": -19.4,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -15.6,
+      "avoided_pct": 20,
+      "reentry_days": 28,
+      "ok": true
+     },
+     {
+      "peak": "2018-09-20",
+      "trough": "2018-12-24",
+      "drop_pct": -19.8,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -11.4,
+      "avoided_pct": 42,
+      "reentry_days": 58,
+      "ok": true
+     },
+     {
+      "peak": "2020-02-19",
+      "trough": "2020-03-23",
+      "drop_pct": -33.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 50.0,
+      "strategy_dd_pct": -16.9,
+      "avoided_pct": 50,
+      "reentry_days": 67,
+      "ok": true
+     },
+     {
+      "peak": "2022-01-03",
+      "trough": "2022-10-12",
+      "drop_pct": -25.4,
+      "trace": true,
+      "driver": "인플레",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 189,
+      "ok": true
+     },
+     {
+      "peak": "2025-02-19",
+      "trough": "2025-04-08",
+      "drop_pct": -18.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -10.8,
+      "avoided_pct": 43,
+      "reentry_days": 36,
+      "ok": true
+     }
+    ]
+   },
+   "KR": {
+    "label": "한국",
+    "index": "코스피",
+    "start": "1995-10-20",
+    "end": "2026-12-24",
+    "pass": 22,
+    "n": 26,
+    "pass_15": 29,
+    "n_15": 33,
+    "avoid_pct": 70,
+    "missed_rebound_pp": 24.2,
+    "calm_cost_pp": -3.71,
+    "cagr_pct": 7.19,
+    "cagr_cash0_pct": 7.19,
+    "cash_rate": "없음(한국 금리 자료 미수집, 0%)",
+    "buy_hold_cagr_pct": 5.48,
+    "mdd_pct": -32.2,
+    "note": "위기별 지표·회피율·놓친 반등은 현금 수익 0 기준",
+    "crises": [
+     {
+      "peak": "1995-10-27",
+      "trough": "1997-01-07",
+      "drop_pct": -39.0,
+      "trace": true,
+      "driver": "대외수지",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 729,
+      "ok": true
+     },
+     {
+      "peak": "1997-06-17",
+      "trough": "1997-12-12",
+      "drop_pct": -55.7,
+      "trace": true,
+      "driver": "대외수지",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 390,
+      "ok": true
+     },
+     {
+      "peak": "1998-01-31",
+      "trough": "1998-06-16",
+      "drop_pct": -50.7,
+      "trace": true,
+      "driver": "대외수지",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -6.2,
+      "avoided_pct": 88,
+      "reentry_days": 204,
+      "ok": true
+     },
+     {
+      "peak": "1998-07-20",
+      "trough": "1998-08-18",
+      "drop_pct": -20.3,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 141,
+      "ok": true
+     },
+     {
+      "peak": "1999-01-11",
+      "trough": "1999-02-24",
+      "drop_pct": -22.2,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 10.0,
+      "pos_at_20_or_trough": 90.0,
+      "strategy_dd_pct": -15.4,
+      "avoided_pct": 31,
+      "reentry_days": 0,
+      "ok": true
+     },
+     {
+      "peak": "1999-07-09",
+      "trough": "1999-10-05",
+      "drop_pct": -23.0,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -4.4,
+      "avoided_pct": 81,
+      "reentry_days": 116,
+      "ok": true
+     },
+     {
+      "peak": "2000-01-04",
+      "trough": "2000-05-29",
+      "drop_pct": -38.1,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -11.9,
+      "avoided_pct": 69,
+      "reentry_days": 401,
+      "ok": true
+     },
+     {
+      "peak": "2000-07-10",
+      "trough": "2000-12-22",
+      "drop_pct": -41.2,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -9.7,
+      "avoided_pct": 76,
+      "reentry_days": 194,
+      "ok": true
+     },
+     {
+      "peak": "2001-01-22",
+      "trough": "2001-04-10",
+      "drop_pct": -21.7,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 45.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -5.9,
+      "avoided_pct": 73,
+      "reentry_days": 85,
+      "ok": true
+     },
+     {
+      "peak": "2001-05-29",
+      "trough": "2001-09-17",
+      "drop_pct": -25.8,
+      "trace": true,
+      "driver": "환율",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -14.3,
+      "avoided_pct": 45,
+      "reentry_days": 49,
+      "ok": true
+     },
+     {
+      "peak": "2002-04-18",
+      "trough": "2002-10-10",
+      "drop_pct": -37.7,
+      "trace": true,
+      "driver": "주택",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 187,
+      "ok": true
+     },
+     {
+      "peak": "2002-12-03",
+      "trough": "2003-03-17",
+      "drop_pct": -30.0,
+      "trace": true,
+      "driver": "주택",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -3.5,
+      "avoided_pct": 88,
+      "reentry_days": 29,
+      "ok": true
+     },
+     {
+      "peak": "2004-04-23",
+      "trough": "2004-08-02",
+      "drop_pct": -23.1,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -14.6,
+      "avoided_pct": 37,
+      "reentry_days": 11,
+      "ok": true
+     },
+     {
+      "peak": "2006-05-11",
+      "trough": "2006-06-13",
+      "drop_pct": -17.8,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -13.9,
+      "avoided_pct": 22,
+      "reentry_days": 43,
+      "ok": true
+     },
+     {
+      "peak": "2007-07-25",
+      "trough": "2007-08-17",
+      "drop_pct": -18.3,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 75.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -3.1,
+      "avoided_pct": 83,
+      "reentry_days": 658,
+      "ok": false
+     },
+     {
+      "peak": "2007-10-31",
+      "trough": "2008-10-24",
+      "drop_pct": -54.5,
+      "trace": true,
+      "driver": "미국전이",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 224,
+      "ok": true
+     },
+     {
+      "peak": "2008-11-05",
+      "trough": "2008-11-20",
+      "drop_pct": -19.7,
+      "trace": true,
+      "driver": "환율",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 197,
+      "ok": true
+     },
+     {
+      "peak": "2009-01-07",
+      "trough": "2009-03-02",
+      "drop_pct": -17.0,
+      "trace": true,
+      "driver": "환율",
+      "pos_peak": 0.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": 0,
+      "avoided_pct": 100,
+      "reentry_days": 95,
+      "ok": true
+     },
+     {
+      "peak": "2011-05-02",
+      "trough": "2011-09-26",
+      "drop_pct": -25.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -16.1,
+      "avoided_pct": 38,
+      "reentry_days": 24,
+      "ok": true
+     },
+     {
+      "peak": "2015-04-23",
+      "trough": "2015-08-24",
+      "drop_pct": -15.8,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -3.4,
+      "avoided_pct": 78,
+      "reentry_days": 72,
+      "ok": true
+     },
+     {
+      "peak": "2018-01-29",
+      "trough": "2020-03-19",
+      "drop_pct": -43.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -18.4,
+      "avoided_pct": 58,
+      "reentry_days": 71,
+      "ok": true
+     },
+     {
+      "peak": "2021-07-06",
+      "trough": "2022-09-30",
+      "drop_pct": -34.8,
+      "trace": true,
+      "driver": "주택",
+      "pos_peak": 15.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -1.1,
+      "avoided_pct": 97,
+      "reentry_days": 201,
+      "ok": true
+     },
+     {
+      "peak": "2024-07-11",
+      "trough": "2025-04-09",
+      "drop_pct": -20.7,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 25.0,
+      "strategy_dd_pct": -18.2,
+      "avoided_pct": 12,
+      "reentry_days": 16,
+      "ok": true
+     },
+     {
+      "peak": "2026-02-26",
+      "trough": "2026-03-31",
+      "drop_pct": -19.9,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 90.0,
+      "strategy_dd_pct": -17.2,
+      "avoided_pct": 14,
+      "reentry_days": 0,
+      "ok": false
+     },
+     {
+      "peak": "2026-06-22",
+      "trough": "2026-07-30",
+      "drop_pct": -38.6,
+      "trace": true,
+      "driver": "환율",
+      "pos_peak": 55.0,
+      "pos_at_20_or_trough": 5.0,
+      "strategy_dd_pct": -8.0,
+      "avoided_pct": 79,
+      "reentry_days": 6,
+      "ok": false
+     },
+     {
+      "peak": "2026-09-23",
+      "trough": "2026-11-25",
+      "drop_pct": -33.7,
+      "trace": false,
+      "driver": null,
+      "pos_peak": 90.0,
+      "pos_at_20_or_trough": 90.0,
+      "strategy_dd_pct": -20.0,
+      "avoided_pct": 41,
+      "reentry_days": null,
+      "ok": false
+     }
+    ]
+   }
+  },
+  "stale": false
+ },
+ "data_alert": []
 }

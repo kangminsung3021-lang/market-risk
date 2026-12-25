@@ -62,7 +62,7 @@ class AllocationRuleTests(unittest.TestCase):
 
     def test_trend_cap_missing_data_is_partial(self):
         self.assertEqual(trend_cap_from_signals([True, None]), 50)
-        self.assertEqual(trend_cap_from_signals([True, True]), 0)
+        self.assertEqual(trend_cap_from_signals([True, True]), 25)   # [v29.62] 전량 이탈 캡 25%
         self.assertEqual(trend_cap_from_signals([True, False]), 50)
         self.assertEqual(trend_cap_from_signals([False, False]), 100)
         self.assertEqual(
@@ -127,7 +127,8 @@ class BacktestTests(unittest.TestCase):
             confirmation_observations=1,
             transaction_cost_bps=100,  # 편도 1%
         )
-        rows = [row(2, 100, 0), row(3, 100, 0)]
+        # [v29.62] 마지막 행의 지시는 포지션이 되지 않으므로 세 행으로 본다.
+        rows = [row(2, 100, 0), row(3, 100, 0), row(4, 100, 0)]
         result = run_backtest(rows, params)
         # 0→90% 변경: 회전율 0.9 × 1% = 0.9% 비용. 가격 변화 없음.
         self.assertAlmostEqual(result["final_equity"], 0.991)

@@ -14,7 +14,7 @@
  * 껍데기(화면·아이콘)는 캐시해 둔다. 그래야 아이콘을 누른 순간 바로
  * 뜨고, 그 다음에 숫자가 채워진다.
  */
-const 판 = 'v29-52';
+const 판 = 'v29-62';
 const 껍데기 = ['./', './index.html', './manifest.webmanifest',
                 './icon-192.png', './icon-512.png', './icon-180.png'];
 
@@ -42,7 +42,23 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  //  껍데기는 캐시 먼저, 뒤에서 조용히 새로 받아 둔다.
+  //  [v29.62] 화면(HTML)은 네트워크 먼저, 안 되면 캐시. 캐시 먼저로 두면
+  //  새 화면을 올려도 한 번은 옛 화면이 떠서 '판이 다르다' 경고가 나거나
+  //  새 표시(위기표·현금 이자)가 안 보인다.
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') ||
+                 url.pathname.endsWith('.html');
+  if (isPage) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(판).then(c => c.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
+    return;
+  }
+
+  //  아이콘 등 나머지 껍데기는 캐시 먼저, 뒤에서 조용히 새로 받아 둔다.
   e.respondWith(caches.match(req).then(hit => {
     const net = fetch(req).then(res => {
       if (res && res.ok) {

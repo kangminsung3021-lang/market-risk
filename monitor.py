@@ -23,6 +23,7 @@
 """
 import os, io, json, time, math, smtplib, ssl, sys, bisect, hashlib
 import urllib.request, urllib.parse
+from pathlib import Path
 from email.mime.text import MIMEText
 from email.header import Header
 from datetime import datetime, timezone, timedelta
@@ -30,8 +31,9 @@ from datetime import datetime, timezone, timedelta
 # 규칙 파라미터와 배분 판정은 rules.py 한 곳에만 둔다. 운영과 백테스트가
 # 같은 함수를 써야 검증한 규칙과 실제 지시가 갈라지지 않는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rules import (RULES, alloc_from_score, apply_hysteresis, decide,
-                   percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap)
+from rules import (RULES, alloc_from_score, decide,
+                   percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
+                   target_allocation)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -281,7 +283,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.61'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.62'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -1227,6 +1229,8 @@ def fetch_td_one(sym):
     except Exception: st['date'] = ''
     return st
 
+DATA_ALERTS = []  # [v29.62] 자료 이상 경보(핵심 결측·대체·묵음·점수 무효)
+TD_SUBSTITUTED = set()  # [v29.62] 어제 값으로 메운 TwelveData 종목
 FALLBACKS = []  # (sym, 'retry'|'stale'|'missing'|'fred') — 결측 경고·투명성용 기록
 VIX_SRC = '미확인'  # VIX를 어느 소스에서 받았는지 (실시간 여부 추적)
 
@@ -1263,6 +1267,9 @@ def fetch_all(prev_stats=None):
                 # 재시도도 실패 — 어제 값으로 대체 (점수 왜곡보다 직전 상태 유지가 안전)
                 if prev_stats and sym in prev_stats and sym!='_fred' and prev_stats[sym]:
                     F[sym]=prev_stats[sym]; FALLBACKS.append((sym,'stale'))
+                    # [v29.62] 어제 값으로 메운 종목은 오늘 자료가 아니다.
+                    #   점수 계산에는 쓰되 매수 차단 판정에서는 결측으로 본다.
+                    TD_SUBSTITUTED.add(sym)
                 else:
                     F[sym]=None; FALLBACKS.append((sym,'missing')); FAILS.append('TD:'+sym)
             if not net_dead():
@@ -1898,19 +1905,6 @@ def _fred_asof(sid):
     return (d or {}).get('date')
 
 
-def _z(series, win, cur=None, min_obs=20):
-    """마지막 win개 구간의 z. 표본 부족이면 None."""
-    if not series or len(series) < max(min_obs, win // 4): return None
-    w = series[-win:] if len(series) > win else series
-    if len(w) < min_obs: return None
-    m = sum(w) / len(w)
-    var = sum((x - m) ** 2 for x in w) / len(w)
-    sd = var ** 0.5
-    if sd <= 0: return None
-    x = cur if cur is not None else w[-1]
-    return (x - m) / sd
-
-
 # ══════════════════════════════════════════════════════════════════
 # [v29.1] 고정 눈금 — 점수가 위기의 '크기'를 나타내게 한다
 #
@@ -2123,6 +2117,24 @@ def axis_detail(axis, value, asof=None):
             'floor': (100 - float(ks[0])) if below else None}
 
 
+def _fin(name, value):
+    """[v29.62] NaN·무한대는 결측(None)으로 바꾸고 사유를 남긴다.
+
+    rules.percentile_of 는 이제 NaN 에 None 을 돌려주는데, 그러면 축 점수가
+    0(=평온)이 된다. 결측을 평온으로 읽지 않도록 여기서 미리 걸러 축을
+    미측정으로 떨어뜨린다.
+    """
+    if value is None:
+        return None
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        FAILS.append('축:%s(숫자가 아님)' % name); return None
+    if not math.isfinite(v):
+        FAILS.append('축:%s(NaN/무한대 — 결측 처리)' % name); return None
+    return v
+
+
 def us_crash_v29():
     """미국 붕괴 점수. 세 축의 최댓값.
 
@@ -2141,8 +2153,8 @@ def us_crash_v29():
     h = _fred_hist('CPIAUCSL')
     base, _bd = _fred_back('CPIAUCSL', 365, tol=45, step_days=30.44)
     if h and base:
-        yoy = (h[-1] / base - 1) * 100
-        s1 = _pct_score('인플레', yoy)
+        yoy = _fin('인플레', (h[-1] / base - 1) * 100)
+        s1 = _pct_score('인플레', yoy) if yoy is not None else 0.0
     parts.append(('인플레', round(s1, 1), None if yoy is None else round(yoy, 2),
                   axis_detail('인플레', yoy, _fred_asof('CPIAUCSL'))))
 
@@ -2155,8 +2167,8 @@ def us_crash_v29():
     h = _fred_hist('NFCI')
     base2, _bd2 = _fred_back('NFCI', 364, tol=21, step_days=7)
     if h and base2 is not None:
-        chg = h[-1] - base2
-        s2 = _pct_score('금융환경', chg) * RULES.for_region('US').nfci_axis_scale   # [v29.61] 미국 규칙 1.0(기본 0.7). rules.py 해시 안
+        chg = _fin('금융환경', h[-1] - base2)
+        s2 = (_pct_score('금융환경', chg) if chg is not None else 0.0) * RULES.for_region('US').nfci_axis_scale   # [v29.61] 미국 규칙 1.0(기본 0.7). rules.py 해시 안
     parts.append(('금융환경', round(s2, 1), None if chg is None else round(chg, 3),
                   axis_detail('금융환경', chg, _fred_asof('NFCI'))))
 
@@ -2166,8 +2178,8 @@ def us_crash_v29():
     s3 = 0.0; spr = None
     h = _fred_hist('CPSPREAD')
     if h:
-        spr = h[-1]
-        s3 = _pct_score('자금시장', spr)
+        spr = _fin('자금시장', h[-1])
+        s3 = _pct_score('자금시장', spr) if spr is not None else 0.0
     parts.append(('자금시장', round(s3, 1), None if spr is None else round(spr, 3),
                   axis_detail('자금시장', spr, _fred_asof('CPSPREAD'))))
 
@@ -2175,7 +2187,7 @@ def us_crash_v29():
 
 
 def kr_crash_v29(us_score):
-    """한국 붕괴 점수. 세 축의 최댓값.
+    """한국 붕괴 점수. 네 축(대외수지·환율·주택·미국전이)의 최댓값.
 
     [v29.2] 한국 고유 축을 되살렸다. v29.1에서 전부 기각했는데, 그때 쓴
       롤링 z가 바로 이번에 뒤집힌 그 방식이었다. 고정 눈금으로 다시 재니
@@ -2201,8 +2213,8 @@ def kr_crash_v29(us_score):
     d = EC.get('ca_hist')
     _w12 = _ecos_window('ca_hist', 12)
     if _w12:
-        ca = -sum(_w12)                     # 적자를 양수로. 값이 클수록 위험
-        s1 = _pct_score('경상수지', ca)
+        ca = _fin('대외수지', -sum(_w12))   # 적자를 양수로. 값이 클수록 위험
+        s1 = _pct_score('경상수지', ca) if ca is not None else 0.0
     elif d and d.get('hist'):
         FAILS.append('ECOS:ca_hist(12개월 누적 구간에 빈 달)')
     parts.append(('대외수지', round(s1, 1), None if ca is None else round(ca, 1),
@@ -2217,8 +2229,8 @@ def kr_crash_v29(us_score):
     s2 = 0.0; fx = None; _fxd = None
     e = EC.get('usdkrw_eom')
     if e and e.get('yoy') is not None:
-        fx = e['yoy']
-        s2 = _pct_score('원달러', fx)
+        fx = _fin('환율', e['yoy'])
+        s2 = _pct_score('원달러', fx) if fx is not None else 0.0
         _fxd = e.get('asof_day') or e.get('date')
         # [v29.61] 환율 복귀 판정. 원화가 3개월 전보다 강해졌으면 전년 대비가
         #   아직 높아도 환율 축을 끈다. 전년 대비는 위기 뒤 1년 가까이 높게
@@ -2245,8 +2257,8 @@ def kr_crash_v29(us_score):
     h = EC.get('house')
     _h12, _h12d = _ecos_at('house', 12)
     if h and h.get('hist') and _h12 and _h12 > 0:
-        hp = (h['hist'][-1] / _h12 - 1) * 100
-        s3 = _pct_score('주택가격', hp)
+        hp = _fin('주택', (h['hist'][-1] / _h12 - 1) * 100)
+        s3 = _pct_score('주택가격', hp) if hp is not None else 0.0
     elif h and h.get('hist'):
         FAILS.append('ECOS:house(12개월 전 값 없음)')
     parts.append(('주택', round(s3, 1), None if hp is None else round(hp, 2),
@@ -2433,7 +2445,6 @@ def composite(region, s1c, s1b, s2, s2max, v4):
 # 기존 호출부와 화면 코드를 유지하기 위한 얇은 연결일 뿐, 규칙을 다시
 # 구현하지 않는다. 파라미터를 바꾸려면 rules.RuleParams를 바꾸고
 # 백테스트와 단위 테스트를 다시 돌려야 한다.
-PTS = [(int(x), int(y)) for x, y in RULES.alloc_points]
 
 
 def pending_carries_over(prev, rules_sha256=None):
@@ -2449,14 +2460,6 @@ def pending_carries_over(prev, rules_sha256=None):
     return prev.get('rules_sha256') == want
 
 
-def two_day(prev_exec, prev_dir, target, 새자료=True):
-    """2일 확인/히스테리시스. rules.apply_hysteresis와 같은 판정."""
-    return apply_hysteresis(
-        prev_exec, prev_dir, target,
-        new_observation=새자료, params=RULES,
-    )
-
-
 def alloc(score, region=None):
     """붕괴 점수 → 주식 비중(%). rules.alloc_from_score와 같은 판정.
 
@@ -2466,11 +2469,11 @@ def alloc(score, region=None):
 
 
 def trend_filter(region):
-    """200일선 캡에 [v29.61] 단기 추세 캡을 덧씌운다.
+    """200일선 캡에 단기 추세 캡을 덧씌운다.
 
     단기 추세 캡은 지역 규칙(short_trend_ma_days)이 켜진 지역만 걸린다.
-    현재 한국만: EWY 가 50일선 아래면 캡 50%. 2026-02 처럼 200일선 한참
-    위에서 한 달 만에 −20% 빠지는 하락을 200일선은 잡지 못했다.
+    [v29.62] 지금은 어느 지역도 켜져 있지 않다(한국 50일선 캡 제거 —
+    CHANGELOG v29.62). 장치는 남겨 두되 값이 0이면 200일선 캡 그대로다.
     """
     cap, desc, active = _trend_filter_200(region)
     P = RULES.for_region(region)
@@ -2489,52 +2492,45 @@ def trend_filter(region):
 
 
 def _trend_filter_200(region):
+    """200일선 캡. [v29.62] 캡 값 판정은 rules.trend_cap_from_signals 하나로 한다.
+
+    여기서는 지수별 200일선 하회 여부(결측은 None)와 한국 조기 재진입 조건만
+    만들고, 캡 값은 rules 함수가 정한다. 전에는 같은 판정을 이 함수가 따로
+    구현해 운영과 백테스트가 갈라질 여지가 있었다. 결과는 같다:
+      * 자료 없음·일부 결측 → 부분 캡(trend_cap_incomplete)
+      * 전부 하회 → 전량 이탈 캡(한국 조기 재진입이면 캡 없음)
+      * 일부 하회 → 부분 캡, 전부 상회 → 캡 없음
+    한국은 EWY 를 쓴다(코스피 검증과 다른 물건이라는 v29.4 주의 그대로).
+    """
     P = RULES.for_region(region)
-    refs=['SPY','QQQ'] if region=='US' else ['EWY']
-    below=avail=0; parts=[]
+    refs = ['SPY','QQQ'] if region=='US' else ['EWY']
+    flags = []; parts = []
     for s in refs:
-        d=F.get(s)
-        if not d or d.get('vsMa200') is None: continue
-        avail+=1
-        if d['vsMa200']<0: below+=1; parts.append('%s %.1f%%↓'%(s,d['vsMa200']*100))
-        else: parts.append('%s +%.1f%%'%(s,d['vsMa200']*100))
-    if avail==0:
-        # 자료 없음은 '추세 정상'이 아니다. 불완전 자료와 같은 부분 캡을 쓰고 발동으로 표시한다.
-        return int(trend_cap_from_signals([], params=P)),'데이터없음 — 부분 캡',True
-    # [v29.56] 미국 지수 둘 중 하나만 받았으면 전량이탈(캡 0%)로
-    #   단정하지 않는다. 전에는 하나만 받고 그게 200일선 아래면
-    #   below>=avail(1>=1)이라 캡 0%였다. 둘 다 받았으면 캡 50%인
-    #   상황이다 — 결측이 더 세게 걸리는 것은 방향이 틀렸다.
-    #   반대로 하나만 위여도 다른 하나를 모르므로 캡 100%로 단정하지
-    #   않는다. 불완전하면 부분 캡 50%로 두고 그 사실을 적는다.
-    if avail < len(refs):
-        return int(P.trend_cap_incomplete), ('추세 자료 불완전(%d/%d 수신) — 부분 캡: %s'
-                    % (avail, len(refs), ', '.join(parts))), True
-    # v25: 전량이탈 양국 공통 — 한국 코스피 일간 1990~2026 전 구간 검증 (10개 위기 전부 우위: IMF -12%/-59%, 리먼 -2%/-45%, 코로나 -3%/-30%)
-    #
-    # [v29.4] 주의 — 검증한 신호와 여기서 켜는 신호가 다른 물건이다.
-    #   위 검증은 코스피 지수로 했다. 그런데 이 함수는 EWY 를 쓴다.
-    #   EWY 는 2000-05 상장한 달러표시 미국 ETF라 IMF 표본이 아예 없고,
-    #   원화 급락기에는 코스피보다 크게 빠져 필터가 더 일찍/세게 켜진다.
-    #   즉 아래 CAGR·낙폭 숫자는 EWY 로 재현된 값이 아니다.
-    #   지표를 바꾸려면 EWY(또는 코스피×환율)로 백테스트를 다시 돌려야 한다.
-    #   그 전까지는 기존 동작을 유지한다 — 근거 없이 신호를 바꾸지 않는다.
-    if below>=avail:
-        # [v28] 한국 한정 조기 재진입 — 200일선 아래여도 50일선과 20일선을 동시에
-        #   회복하면 캡을 푼다. 코스피 1991~2026 검증: CAGR 6.37→7.99%,
-        #   IMF 낙폭 -9→-4%, 2022 -5→-9%(소폭 악화), MaxDD -36→-35%.
-        #   두 선을 '동시에' 요구하는 것이 핵심 — 50일선 단독이면 완만한 하락장에서
-        #   반복 재진입해 2022 낙폭이 -15%까지 벌어졌다.
-        #   미국은 적용하지 않는다: 같은 규칙에서 리먼 방어가 -11→-17%로 악화됐다
-        #   (한국은 급락 후 V자 반등이 많고, 미국은 완만한 장기 하락이 많은 차이).
-        if region=='KR' and P.kr_early_reentry_enabled:
-            d=F.get('EWY')
-            if d and d.get('vsMa50') is not None and d.get('vsMa20') is not None \
-               and d['vsMa50']>0 and d['vsMa20']>0:
-                return int(trend_cap_from_signals([True], early_reentry=True, params=P)),'200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: '+', '.join(parts),False
-        return int(P.trend_cap_all_below),'전지수 200일선 하회: '+', '.join(parts),True
-    if below>0: return int(P.trend_cap_partial),'일부 200일선 하회: '+', '.join(parts),True
-    return int(P.trend_cap_clear),'200일선 상회: '+', '.join(parts),False
+        d = F.get(s)
+        if not d or d.get('vsMa200') is None:
+            flags.append(None); parts.append('%s 자료없음' % s); continue
+        below = d['vsMa200'] < 0
+        flags.append(below)
+        parts.append('%s %s%.1f%%%s' % (s, '' if below else '+', d['vsMa200']*100, '↓' if below else ''))
+    early = False
+    if region == 'KR' and P.kr_early_reentry_enabled and flags and all(f is True for f in flags):
+        d = F.get('EWY')
+        early = bool(d and d.get('vsMa50') is not None and d.get('vsMa20') is not None
+                     and d['vsMa50'] > 0 and d['vsMa20'] > 0)
+    cap = int(trend_cap_from_signals(flags, early_reentry=early, params=P))
+    got = sum(f is not None for f in flags)
+    if got == 0:
+        return cap, '데이터없음 — 부분 캡', True
+    if got < len(flags):
+        return cap, '추세 자료 불완전(%d/%d 수신) — 부분 캡: %s' % (got, len(flags), ', '.join(parts)), True
+    if all(flags):
+        if early:
+            return cap, '200일선 하회이나 50·20일선 동시 회복 — 조기 재진입: ' + ', '.join(parts), False
+        return cap, '전지수 200일선 하회: ' + ', '.join(parts), True
+    if any(flags):
+        return cap, '일부 200일선 하회: ' + ', '.join(parts), True
+    return cap, '200일선 상회: ' + ', '.join(parts), False
+
 
 # ── 이력 / 메일 ───────────────────────────────────────────────
 def load_hist():
@@ -2652,17 +2648,6 @@ def build_sync_file(hist, days=180):
 
 def _color(v, warn, danger):
     return '#e34b4b' if v>=danger else '#d98a1f' if v>=warn else '#2e9e5b'
-
-def _trend7_html(h7):
-    if not h7 or len(h7)<2: return ''
-    parts=[]
-    for i,v in enumerate(h7):
-        if i==len(h7)-1: parts.append('<b style="color:#333;">%d</b>'%v)
-        else: parts.append('<span style="color:#aaa;">%d</span>'%v)
-    arrow = '↗ 상승 중' if h7[-1]>h7[0]+2 else '↘ 하락 중' if h7[-1]<h7[0]-2 else '→ 횡보'
-    acol = '#e34b4b' if h7[-1]>h7[0]+2 else '#2e9e5b' if h7[-1]<h7[0]-2 else '#999'
-    return '<div style="margin-top:8px;font-size:11px;color:#888;">최근 %d일 점수: %s <span style="color:%s;font-weight:700;">%s</span></div>'%(len(h7),' · '.join(parts),acol,arrow)
-
 
 # ══════════════════════════════════════════════════════════════════
 #  아침 브리핑 (v29.38)
@@ -3046,6 +3031,22 @@ def write_json_atomic(path, obj):
         raise
 
 
+def _fmt_asof(v):
+    """[v29.62] 자료 시점 표기를 한 형식으로. 202610 → 2026-10, 20261224 → 2026-12-24.
+
+    화면 원자료 표에 '202610'·'20261224'·'2026-12-24' 가 섞여 있었다.
+    이미 대시 형식이거나 모르는 모양이면 그대로 둔다.
+    """
+    if v is None:
+        return None
+    t = str(v).strip()
+    if len(t) == 6 and t.isdigit():
+        return '%s-%s' % (t[:4], t[4:])
+    if len(t) == 8 and t.isdigit():
+        return '%s-%s-%s' % (t[:4], t[4:6], t[6:])
+    return t
+
+
 def write_state_file(cards, hist, path=None):
     """[v29] 대시보드가 읽을 상태 파일. 점수 계산의 단일 출처.
 
@@ -3092,6 +3093,30 @@ def write_state_file(cards, hist, path=None):
     #   없다' 경고가 그대로 떠야 하기 때문이다(없는 것과 0 은 다르다).
     if MAIL_RESULT:
         out['mail'] = dict(MAIL_RESULT)
+    # [v29.62] 자료 이상 경보. 화면 첫 줄과 메일 제목이 같은 목록을 쓴다.
+    out['data_alert'] = list(DATA_ALERTS)
+    # [v29.62] 지역별 운영 규칙(화면이 곡선·눈금·캡·환율 복귀를 그린다).
+    out['rules_region'] = {
+        rg: {'alloc_points': [list(p_) for p_ in P_.alloc_points],
+             'pct_lo': P_.pct_lo, 'pct_hi': P_.pct_hi,
+             'nfci_axis_scale': P_.nfci_axis_scale,
+             'trend_cap_all_below': P_.trend_cap_all_below,
+             'trend_cap_partial': P_.trend_cap_partial,
+             'fx_reentry_gate': P_.fx_reentry_gate,
+             'short_trend_ma_days': P_.short_trend_ma_days,
+             'hysteresis_band_pp': P_.hysteresis_band_pp,
+             'confirmation_observations': P_.confirmation_observations,
+             'stuck_gap_pp': P_.stuck_gap_pp, 'stuck_observations': P_.stuck_observations}
+        for rg, P_ in (('US', RULES.for_region('US')), ('KR', RULES.for_region('KR')))}
+    # [v29.62] 과거 위기 검증표. 손으로 적지 않고 검증 결과 파일을 싣는다.
+    #   규칙 해시가 다르면 '옛 규칙 기준'이라고 표시하게 stale 을 붙인다.
+    try:
+        _ct = json.loads((Path(__file__).resolve().parent / 'data' / 'crisis_validation.json')
+                         .read_text(encoding='utf-8'))
+        _ct['stale'] = _ct.get('rules_sha256') != RULES.sha256
+        out['crisis_table'] = _ct
+    except Exception as e:
+        out['crisis_table'] = {'error': str(e)[:200]}
     #  [v29.38] 브리핑 원문. `monitor.yml` 이 이것을 그대로 찍는다.
     #    화면에는 안 띄운다 — 사용자가 맨 위 요약을 빼라고 했고(v29.29),
     #    화면 카드가 같은 말을 이미 한다.
@@ -3138,10 +3163,12 @@ def write_state_file(cards, hist, path=None):
             #   '괜찮다' 가 아니라 '해당 없음' 이다 — 둘을 같은 칸에 두지
             #   않으려고 목록으로 싣는다.
             'trend_thin': c.get('tthin') or [],
-            'trend_rule': ('SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%'
+            'trend_rule': (('SPY·QQQ 둘 다 200일선 아래면 캡 %d%%, 하나만 아래면 %d%%'
+                            % (RULES.for_region(rg).trend_cap_all_below, RULES.for_region(rg).trend_cap_partial))
                            if rg == 'US' else
-                           'EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 '
-                           '(대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)'),
+                           ('EWY 200일선 아래면 캡 %d%%. 단 50일선·20일선을 동시에 회복하면 해제 '
+                            '(대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)'
+                            % RULES.for_region(rg).trend_cap_all_below)),
             'core_missing': c.get('core_missing') or [],
             'buy_blocked': c.get('buy_blocked', False),
             'score_invalid': c.get('score_invalid', False),
@@ -3214,7 +3241,10 @@ def write_state_file(cards, hist, path=None):
     #   항목코드를 적어 두면 사이트에서 찾을 수 있다.
     #   ECOS_MAP 7개는 100대 지표(KeyStatisticList)라 표 코드가 없다.
     ECOS_DESC = {
-        'ca_hist':    ('경상수지 12개월 누적', '축: 한국 대외수지', '301Y013/000000'),
+        # [v29.62] 이 행의 현재값은 **최신 한 달** 경상수지다(백만달러).
+        #   축은 이것을 12개월 더한 값의 부호를 바꿔 쓴다. 이름이 '12개월 누적'
+        #   이라 최신 월 50,359 가 누적처럼 읽혔다.
+        'ca_hist':    ('경상수지 월별(백만달러) — 축은 12개월 누적', '축: 한국 대외수지', '301Y013/000000'),
         'usdkrw_eom': ('원달러 월말 기말환율', '축: 한국 환율', '731Y001/0000001'),
         'house':      ('KB 주택매매가격지수', '축: 한국 주택', '901Y062/P63A'),
         'kr_stock':   ('한국 주가지수', '거품 축 원자료', '902Y002/KOR'),
@@ -3223,7 +3253,7 @@ def write_state_file(cards, hist, path=None):
         'export':     ('수출금액지수', '표시용 · 기각', '100대지표'),
         'baserate':   ('한국은행 기준금리', '표시용', '100대지표'),
         'ppi':        ('생산자물가지수', '표시용 · 기각', '100대지표'),
-        'ca':         ('경상수지(최신)', '표시용', '100대지표'),
+        'ca':         ('경상수지 최신 월(백만달러)', '표시용', '100대지표'),
         'usdkrw':     ('원달러(일별 최신)', '표시용', '100대지표'),
         'jpykrw':     ('원엔(100엔)', '표시용 · krCrash 에서 제거됨', '100대지표'),
     }
@@ -3243,7 +3273,7 @@ def write_state_file(cards, hist, path=None):
                    else 'https://fred.stlouisfed.org/series/%s' % k,
             'used': role.startswith('축'),
             'cur': None if not d else d.get('cur'),
-            'asof': None if not d else (d.get('date') or d.get('asof')),
+            'asof': _fmt_asof(None if not d else (d.get('date') or d.get('asof'))),
         })
     for k, (nm, role, code) in ECOS_DESC.items():
         d = EC.get(k)
@@ -3265,7 +3295,7 @@ def write_state_file(cards, hist, path=None):
                     else 'https://ecos.bok.or.kr/#/Short'),
             'used': role.startswith('축'),
             'cur': None if not d else d.get('cur'),
-            'asof': None if not d else d.get('date'),
+            'asof': _fmt_asof(None if not d else d.get('date')),
         })
 
     out['tickers'] = []
@@ -3505,13 +3535,13 @@ def main():
             judge += ' (참고: ' + ', '.join(ref) + ' — 배분 미반영)'
         cap,tdesc,tactive = trend_filter(region)
         tthin = trend_thin(region)
-        target=min(alloc(comp, region),cap)
+        target=target_allocation(comp, cap, params=RULES.for_region(region))   # [v29.62] rules 단일 출처
         # [v26 결측 가드] 핵심 지표가 완전 결측이면 위험이 과소평가된다.
         #   2026-07-31 실사고: VIXY(전일 붕괴점수의 42% 기여) 결측 → 붕괴 97→23으로
         #   급락 → 배분 20%→65% 매수 지시. VIXY가 z=1.2만 됐어도 배분은 35%였음.
         #   따라서 결측 시 '안전 방향(비중 축소)'만 허용하고 '매수 방향'은 차단한다.
         CORE = list(RULES.core_us if region=='US' else RULES.core_kr)   # [v29.58] 목록은 rules.py 해시 안
-        core_missing = [s_ for s_ in CORE if not F.get(s_)]
+        core_missing = [s_ for s_ in CORE if not F.get(s_) or s_ in TD_SUBSTITUTED]   # [v29.62] 어제 값 대체도 결측
         # [v29.11] **붕괴 축 결측도 같은 가드에 넣는다.**
         #   v29.10 까지 이 가드는 티커(SPY·QQQ·VIXY)만 봤다. 붕괴 축을 만드는
         #   FRED/ECOS 계열이 빠지는 것은 보지 않았고, 코드 주석은
@@ -3588,7 +3618,7 @@ def main():
         #   미국 S&P500 2001~2026: 손실휩쏘 15.68→6.45회/년, CAGR 1.39→2.26%(수익도 개선)
         #   2026-07-29~31 실사고 재현: 즉시 실행이면 -1.13%p 손실, 이 규칙은 손실 0.
         #   기각: 값 일치(영구 교착), 목표 2일 평균·큰변경만·점수급변만·비대칭(모두 사고 재발).
-        prev_exec = prev['exec'] if prev else 90
+        prev_exec = prev['exec'] if prev else RULES.initial_allocation   # [v29.62] 하드코딩 90 제거
         prev_dir  = prev.get('pend_dir', 0) if prev else 0   # -1 축소대기 / +1 확대대기 / 0 없음
         # [v29.58] 카운트까지 이력에 남긴다. 옛 이력에는 없으므로
         #   대기 방향만 있으면 1회째로 읽는다(종전 동작과 같다).
@@ -3812,6 +3842,22 @@ def main():
     # · 🟠 위험(60~80) · 🔴 심각(80+). 본문(HTML·미리보기)에는 이모지 없음.
     # [v27.2] 점수가 무효인 국가가 있으면 등급 아이콘이 '안전'으로 보여선 안 된다.
     #   (실측: 핵심지표 전멸 시 점수 15~28로 계산되어 🟢가 뜸 → 제목만 보고 안심할 위험)
+    # [v29.62] 자료 이상 경보. 결측이 조용히 0점(평온)으로 읽히지 않게
+    #   메일 제목과 화면 첫 줄에 올린다. 메일 설정이 없으면 Actions 경고로 남긴다.
+    DATA_ALERTS.clear()
+    for c in cards:
+        _lbl = c.get('region') or c['label']
+        if c.get('score_invalid'):
+            DATA_ALERTS.append('%s 점수 무효 — 지시 없이 직전 배분 유지' % _lbl)
+        if c.get('core_missing'):
+            DATA_ALERTS.append('%s 핵심 자료 결측: %s — 비중 확대 차단' % (_lbl, ', '.join(c['core_missing'])))
+    if TD_SUBSTITUTED:
+        DATA_ALERTS.append('어제 값으로 메운 시세: %s' % ', '.join(sorted(TD_SUBSTITUTED)))
+    for _f in split_fails(FAILS)[0]:
+        DATA_ALERTS.append('배분 관련 수집 실패: %s' % _f)
+    if DATA_ALERTS and not MAIL_ENABLED:
+        for _a in DATA_ALERTS:
+            print('::warning::자료 이상 — %s' % _a)
     any_invalid = any(c.get('score_invalid') for c in cards)
     worst=max((c['score'] for c in cards), default=0)
     if any_invalid:
@@ -3826,7 +3872,7 @@ def main():
              else '배분 변경' if _bmoved
              else ('대기 %d건' % _bpend) if _bpend
              else '유지')
-    subj='[시장분석] %s %s %s'%(short_date, icon, _tail)
+    subj='[시장분석%s] %s %s %s'%('·자료이상' if DATA_ALERTS else '', short_date, icon, _tail)
     # [v29.58] 오늘 지시를 이행 로그에 남긴다. 실제 보유는 사람이
     #   compliance.py record로 채운다. 기록 실패는 조용히 넘기지
     #   않되, 지시 자체를 막지는 않는다.

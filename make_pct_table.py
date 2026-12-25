@@ -30,6 +30,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import sys
 from datetime import date
 from pathlib import Path
@@ -58,6 +59,10 @@ def read_history(text: str) -> dict[str, list[tuple[date, float]]]:
             raise ValueError(f"CSV {line}행: {exc}") from exc
         if not axis:
             raise ValueError(f"CSV {line}행: axis가 비었습니다")
+        if not math.isfinite(value):
+            # [v29.62] 'nan'·'inf' 도 float() 를 통과한다. 그대로 두면 눈금표
+            #   정렬과 보간이 조용히 깨진다.
+            raise ValueError(f"CSV {line}행: value가 유한한 숫자가 아닙니다")
         by_axis.setdefault(axis, []).append((day, value))
     if not by_axis:
         raise ValueError("자료가 없습니다")

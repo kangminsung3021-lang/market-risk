@@ -95,10 +95,16 @@ def append_instruction(
         raise ValueError(f"region은 {REGIONS} 중 하나여야 합니다: {region!r}")
     instructed = _check_alloc("instructed", instructed)
     path = Path(path)
+    carried = None
     for entry in reversed(read_entries(path)):
         if entry.get("date") == date and entry.get("region") == region:
             if entry.get("instructed") == instructed:
                 return False
+            # [v29.62] 같은 날 지시가 바뀌었는데 실제 보유가 이미 기록돼
+            #   있으면 그 값을 새 줄에 넘긴다. 전에는 새 줄이 actual 없이
+            #   붙어 그날이 '미기록'으로 세였다. 차이는 새 지시 기준으로 잰다.
+            if entry.get("actual") is not None:
+                carried = float(entry["actual"])
             break
     _append(path, {
         "date": date,
@@ -108,9 +114,9 @@ def append_instruction(
         "prev_exec": prev_exec,
         "score": score,
         "rules_sha256": rules_sha256,
-        "actual": None,
-        "diff_pp": None,
-        "reason": None,
+        "actual": carried,
+        "diff_pp": None if carried is None else round(carried - instructed, 4),
+        "reason": None if carried is None else "지시 변경 전에 기록한 실제 보유",
         "recorded_at": datetime.now(KST).isoformat(timespec="seconds"),
     })
     return True
@@ -176,6 +182,19 @@ def summary(path: str | Path = DEFAULT_PATH) -> dict:
         ),
         "adherence_rate": (
             (len(recorded) - len(deviations)) / len(recorded) if recorded else None
+        ),
+        # [v29.62] 첫 화면용: 지역별 가장 최근 지시와 실제 보유 차이.
+        "latest": {
+            rg: {k: e.get(k) for k in ("date", "instructed", "actual", "diff_pp")}
+            for rg in REGIONS
+            for e in [next((x for x in reversed(entries) if x.get("region") == rg), None)]
+            if e is not None
+        },
+        # [v29.62] 지시 기준 평균 현금 비중(%). 이 부분은 단기 국채·MMF에 두면
+        #   이자가 붙는다. 백테스트도 국채 3개월 금리를 붙인 결과를 함께 낸다.
+        "avg_cash_pct": (
+            round(sum(100.0 - float(e["instructed"]) for e in entries) / len(entries), 1)
+            if entries else None
         ),
         "deviations": [
             {

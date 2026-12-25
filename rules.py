@@ -89,7 +89,11 @@ class RuleParams:
 
     # 추세필터 캡(%). 자료가 불완전하면 전량 이탈/전량 허용으로
     # 단정하지 않고 부분 캡을 쓴다.
-    trend_cap_all_below: float = 0.0
+    # [v29.62] 전량 이탈 캡 0→25%. 평시 비용 대부분이 200일선 캡에서
+    #   나왔다. 25%면 과거 하락 통과 수는 그대로(미국 15/15, 한국 22/26)이고
+    #   평시 비용이 미국 연 −2.63→−2.10%p, 한국 −5.22→−3.71%p로 준다.
+    #   대가로 미국 최대낙폭이 −21→−24%로 커진다(CHANGELOG v29.62).
+    trend_cap_all_below: float = 25.0
     trend_cap_partial: float = 50.0
     trend_cap_incomplete: float = 50.0
     trend_cap_clear: float = 100.0
@@ -215,12 +219,13 @@ class RuleParams:
     # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
     # 않은 항목과 화면 표시 전용 축(실질주가 등)에 쓰인다.
     #   US: 만점 백분위 99→90, 금융환경 축 계수 0.7→1.0.
-    #   KR: 만점 백분위 99→95, EWY 50일선 아래면 캡 50%, 환율 복귀 판정 켬.
+    #   KR: 만점 백분위 99→95, 환율 복귀 판정 켬.
+    #   [v29.62] 한국 EWY 50일선 캡은 뺐다(사용자 결정). 2026년 하락을 보고
+    #   고른 장치라 과적합에 가장 가깝고 평시 비용을 키웠다. 장치 자체는
+    #   남겨 두되(short_trend_ma_days=0) 어느 지역에도 켜지 않는다.
     region_overrides: tuple = (
         ("US", (("pct_hi", 90.0), ("nfci_axis_scale", 1.0))),
         ("KR", (("pct_hi", 95.0),
-                ("short_trend_ma_days", 50),
-                ("short_trend_cap", 50.0),
                 ("fx_reentry_gate", True))),
     )
 
@@ -404,7 +409,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "76bb325a6be8fd0a20bda8cb1d1911a7ba2dcb758423ef510e0198cbb8fc9aba"
+APPROVED_PARAMS_SHA256 = "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -420,8 +425,13 @@ def alloc_from_score(score: float, params: RuleParams = RULES) -> float:
         if s <= x1:
             stock = y0 + (s - x0) / (x1 - x0) * (y1 - y0)
             break
+    # [v29.62] 반올림 규칙을 명시한다: 가장 가까운 칸, 정확히 가운데면
+    #   **낮은 비중 쪽**. 전에는 round()의 은행가 반올림이라 점수 45는
+    #   40%로, 55는 30%로 가운데 처리 방향이 오락가락했다.
     step = params.alloc_step_pp
-    return round(stock / step) * step
+    q = stock / step
+    lower = math.floor(q + 1e-9)
+    return (lower + 1 if q - lower > 0.5 + 1e-9 else lower) * step
 
 
 def apply_hysteresis(
@@ -684,9 +694,14 @@ class BacktestRow:
     valid: bool = True
     buy_blocked: bool = False
     new_observation: bool = True
+    # [v29.62] 현금 부분 연 이자율(%). 예: 국채 3개월. 기본 0이면 옛 결과와 같다.
+    cash_rate: float = 0.0
 
     def __post_init__(self) -> None:
         _finite("price", self.price)
+        _finite("cash_rate", self.cash_rate)
+        if not (-5.0 <= self.cash_rate <= 50.0):
+            raise ValueError(f"{self.date}: cash_rate는 연 % 단위로 −5~50이어야 합니다")
         _finite("score", self.score)
         _finite("trend_cap", self.trend_cap)
         if self.price <= 0:
@@ -724,7 +739,7 @@ def rows_from_csv_text(text: str) -> list[BacktestRow]:
         raise ValueError(f"CSV 필수 열이 없습니다: {', '.join(missing)}")
     allowed = required | {
         "trend_cap", "available_date", "valid", "buy_blocked",
-        "new_observation",
+        "new_observation", "cash_rate",
     }
     unknown = sorted(set(headers) - allowed)
     if unknown:
@@ -754,6 +769,7 @@ def rows_from_csv_text(text: str) -> list[BacktestRow]:
                     raw.get("new_observation") or "true",
                     field="new_observation", line=line,
                 ),
+                cash_rate=float(raw.get("cash_rate") or 0.0),
             ))
         except ValueError as exc:
             raise ValueError(f"CSV {line}행: {exc}") from exc
@@ -803,6 +819,7 @@ def run_backtest(
     validate_rows(rows)
 
     equity = 1.0
+    equity_cash0 = 1.0   # [v29.62] 현금 수익 0 가정의 옛 결과도 함께 낸다
     buy_hold_equity = 1.0
     peak = 1.0
     max_drawdown = 0.0
@@ -847,6 +864,10 @@ def run_backtest(
         cost_rate = 0.0
         due = [alloc for when, alloc in scheduled if when == index]
         scheduled = [(when, alloc) for when, alloc in scheduled if when > index]
+        # [v29.62] 마지막 행에서는 지시가 포지션이 되지 않는다. 뒤에 수익
+        #   구간이 없으니 비용만 빼고 끝나는 왜곡을 막는다.
+        if due and index + 1 >= len(rows):
+            due = []
         if due:
             new_position = due[-1]
             change_pp = new_position - position
@@ -858,12 +879,18 @@ def run_backtest(
                 turnover += abs(change_pp) / 100.0
                 total_cost += equity * cost_rate
                 equity *= (1.0 - cost_rate)
+                equity_cash0 *= (1.0 - cost_rate)
             position = new_position
 
         interval_return = None
         if index + 1 < len(rows):
             price_return = rows[index + 1].price / row.price - 1.0
             interval_return = (position / 100.0) * price_return
+            equity_cash0 *= (1.0 + interval_return)
+            # 현금 부분 이자: 신호일의 연 이자율 × 달력 일수 / 365
+            days_held = (rows[index + 1].date - row.date).days
+            interval_return += ((100.0 - position) / 100.0
+                                * row.cash_rate / 100.0 * days_held / 365.0)
             equity *= (1.0 + interval_return)
             buy_hold_equity *= (1.0 + price_return)
             daily_returns.append(equity / equity_before - 1.0)
@@ -889,6 +916,7 @@ def run_backtest(
             "cost_rate": cost_rate,
             "next_interval_return": interval_return,
             "equity": equity,
+            "equity_cash0": equity_cash0,
         })
         prev_exec = exec_alloc
 
@@ -897,6 +925,7 @@ def run_backtest(
     # 1년 미만 구간을 연환산하면 작은 움직임이 거대한 CAGR로 부풀려진다.
     # 짧은 샘플에서는 총수익만 보고 CAGR은 내지 않는다.
     cagr = (equity ** (1.0 / years) - 1.0) if years >= 1 and equity > 0 else None
+    cagr_cash0 = (equity_cash0 ** (1.0 / years) - 1.0) if years >= 1 and equity_cash0 > 0 else None
     buy_hold_cagr = (
         buy_hold_equity ** (1.0 / years) - 1.0
         if years >= 1 and buy_hold_equity > 0 else None
@@ -924,6 +953,10 @@ def run_backtest(
         "final_equity": equity,
         "total_return": equity - 1.0,
         "cagr": cagr,
+        # [v29.62] 현금 수익 0 가정의 결과. cash_rate가 전부 0이면 위와 같다.
+        "final_equity_cash0": equity_cash0,
+        "cagr_cash0": cagr_cash0,
+        "cash_rate_used": any(r.cash_rate for r in rows),
         "max_drawdown": max_drawdown,
         "annualized_volatility": volatility,
         "buy_hold_final_equity": buy_hold_equity,
@@ -975,6 +1008,13 @@ def percentile_table(
 def percentile_of(table: Mapping[float, float], value: float) -> float | None:
     """원값 → 백분위. 눈금표를 선형 보간한다. monitor._pct_of와 같은 식."""
     if not table or value is None:
+        return None
+    # [v29.62] NaN·무한대는 결측이다. 전에는 NaN이 모든 비교에서 거짓이라
+    #   100분위(만점)로 떨어져 표시 없이 전량 매도로 갔다.
+    try:
+        if not math.isfinite(float(value)):
+            return None
+    except (TypeError, ValueError):
         return None
     ks = sorted(table)
     if value <= table[ks[0]]:

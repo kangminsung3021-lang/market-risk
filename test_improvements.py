@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "76bb325a6be8fd0a20bda8cb1d1911a7ba2dcb758423ef510e0198cbb8fc9aba"
+APPROVED_LITERAL = "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf"
 
 
 def row(day, price, score, **kwargs):
@@ -238,13 +238,13 @@ class ExecutionLagTests(unittest.TestCase):
         result = run_backtest(self.ROWS)
         self.assertEqual(
             [(e["exec"], e["position"]) for e in result["ledger"]],
-            [(90, 90), (90, 90), (0, 90), (0, 0)],
+            [(90, 90), (90, 90), (0, 90), (0, 90)],
         )
-        # 90%로 +10%, 0%, -50% 구간을 먹고, 비용은 포지션이 바뀌는
-        # 마지막 행에서 차감된다.
-        expected = 1.09 * 0.55 * (1 - 0.9 * 0.001)
+        # 90%로 +10%, 0%, -50% 구간을 먹는다. [v29.62] 마지막 행의 지시는
+        # 뒤에 수익 구간이 없어 포지션이 되지 않고, 비용도 빼지 않는다.
+        expected = 1.09 * 0.55
         self.assertAlmostEqual(result["final_equity"], expected)
-        self.assertEqual(result["final_allocation"], 0)
+        self.assertEqual(result["final_allocation"], 90)
         self.assertEqual(result["final_instructed_allocation"], 0)
 
     def test_lag_zero_reproduces_old_timing(self):
@@ -383,7 +383,7 @@ class RegionOverrideTests(unittest.TestCase):
         self.assertFalse(us.fx_reentry_gate)
         self.assertEqual(kr.pct_hi, 95.0)
         self.assertEqual(kr.alloc_points, RULES.alloc_points)   # 곡선은 기본 그대로
-        self.assertEqual((kr.short_trend_ma_days, kr.short_trend_cap), (50, 50.0))
+        self.assertEqual(kr.short_trend_ma_days, 0)   # [v29.62] 50일선 캡 뺐다
         self.assertTrue(kr.fx_reentry_gate)
         # 기본 필드는 바뀌지 않았다(표시 전용 축 등이 쓴다)
         self.assertEqual((RULES.pct_hi, RULES.nfci_axis_scale), (99.0, 0.7))
@@ -404,12 +404,13 @@ class RegionOverrideTests(unittest.TestCase):
 
     def test_short_trend_cap(self):
         from rules import apply_short_trend_cap
-        kr = RULES.for_region("KR")
-        self.assertEqual(apply_short_trend_cap(100, [True], params=kr), 50.0)
-        self.assertEqual(apply_short_trend_cap(0, [True], params=kr), 0.0)
-        self.assertEqual(apply_short_trend_cap(100, [False], params=kr), 100.0)
-        self.assertEqual(apply_short_trend_cap(100, [None], params=kr), 100.0)
-        self.assertEqual(apply_short_trend_cap(100, [True], params=RULES.for_region("US")), 100.0)
+        on = RuleParams(short_trend_ma_days=50, short_trend_cap=50.0, region_overrides=())
+        self.assertEqual(apply_short_trend_cap(100, [True], params=on), 50.0)
+        self.assertEqual(apply_short_trend_cap(0, [True], params=on), 0.0)
+        self.assertEqual(apply_short_trend_cap(100, [False], params=on), 100.0)
+        self.assertEqual(apply_short_trend_cap(100, [None], params=on), 100.0)
+        for rg in ("US", "KR"):   # [v29.62] 운영에서는 어느 지역도 켜지 않는다
+            self.assertEqual(apply_short_trend_cap(100, [True], params=RULES.for_region(rg)), 100.0)
 
     def test_eom_change(self):
         eom = {"202608": ("20260831", 1400.0), "202611": ("20261130", 1330.0)}
@@ -424,3 +425,141 @@ class RegionOverrideTests(unittest.TestCase):
                          pct_score(tab, 0.70, RULES.for_region("US")))
         self.assertEqual(monitor._axis_params("주택가격").pct_hi, 95.0)
         self.assertEqual(monitor._axis_params("인플레").pct_hi, 90.0)
+
+
+class ScoreToDecisionTests(unittest.TestCase):
+    """[v29.62] 점수 계산(monitor) → 배분 곡선 → decide() 연결을 검사한다."""
+
+    def setUp(self):
+        self._saved = {k: getattr(monitor, k) for k in ("FR", "EC", "F", "FAILS", "FALLBACKS")}
+        monitor.FR, monitor.EC, monitor.F = {}, {}, {}
+        monitor.FAILS, monitor.FALLBACKS = [], []
+
+    def tearDown(self):
+        for k, v in self._saved.items():
+            setattr(monitor, k, v)
+
+    @staticmethod
+    def _monthly(values, last=(2026, 11)):
+        """과거→현재 값 목록을 FRED 모양(최신순 hist/hdates)으로."""
+        y, m = last
+        dates = []
+        for k in range(len(values) - 1, -1, -1):
+            t = y * 12 + (m - 1) - k
+            dates.append("%04d-%02d-01" % (t // 12, t % 12 + 1))
+        return {"hist": list(reversed(values)), "hdates": list(reversed(dates)),
+                "date": dates[-1], "cur": values[-1]}
+
+    def test_us_inflation_axis_to_decision(self):
+        # CPI 전년비 9.79% = 눈금 95분위. 미국 만점 90분위라 100점.
+        monitor.FR["CPIAUCSL"] = self._monthly([100.0] + [100.0] * 11 + [109.79])
+        score, parts = monitor.us_crash_v29()
+        self.assertEqual(round(score), 100)
+        self.assertEqual(parts[0][0], "인플레")
+        target = min(monitor.alloc(score, "US"), 100)
+        self.assertEqual(target, 0.0)
+        d = decide(90.0, target, params=RULES.for_region("US"), gap_days=1)
+        self.assertEqual((d.exec_alloc, d.pending_dir, d.reason), (90.0, -1, "pending_confirmation"))
+        d2 = decide(90.0, target, pending_dir=d.pending_dir, pending_count=d.pending_count,
+                    params=RULES.for_region("US"), gap_days=1)
+        self.assertEqual(d2.exec_alloc, 0.0)
+
+    def test_nan_axis_is_missing_not_calm(self):
+        monitor.FR["CPIAUCSL"] = self._monthly([100.0] * 12 + [float("nan")])
+        score, parts = monitor.us_crash_v29()
+        self.assertIsNone(parts[0][2])          # 원값 None = 미측정
+        self.assertTrue(any("NaN" in f for f in monitor.FAILS))
+
+    def test_kr_fx_reentry_gate(self):
+        base = {"yoy": 20.0, "date": "202611", "asof_day": "20261130"}
+        monitor.EC["usdkrw_eom"] = dict(base, mom3=0.01)     # 원화 약세 지속
+        s_on, parts = monitor.kr_crash_v29(0.0)
+        self.assertEqual(round(s_on), 100)
+        monitor.EC["usdkrw_eom"] = dict(base, mom3=-0.02)    # 3개월 원화 강세
+        s_off, parts = monitor.kr_crash_v29(0.0)
+        self.assertEqual(s_off, 0.0)
+        self.assertEqual(dict((p[0], p[1]) for p in parts)["환율"], 0.0)
+        monitor.EC["usdkrw_eom"] = dict(base, mom3=None)     # 모르면 끄지 않는다
+        self.assertEqual(round(monitor.kr_crash_v29(0.0)[0]), 100)
+
+
+class RoundingAndComplianceTests(unittest.TestCase):
+    """[v29.62] 반올림 규칙과 이행 로그 같은 날 지시 변경."""
+
+    def test_half_goes_to_lower_allocation(self):
+        from rules import alloc_from_score
+        self.assertEqual(alloc_from_score(45), 40.0)   # 42.5 → 40
+        self.assertEqual(alloc_from_score(55), 25.0)   # 27.5 → 25 (전에는 30)
+        self.assertEqual(alloc_from_score(46), 40.0)   # 41 → 40
+        self.assertEqual(alloc_from_score(44), 45.0)   # 44 → 45
+
+    def test_nan_percentile_is_missing(self):
+        from rules import percentile_of
+        self.assertIsNone(percentile_of({50: 1.0, 100: 2.0}, float("nan")))
+
+    def test_same_day_instruction_change_keeps_actual(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c.jsonl"
+            compliance.append_instruction("2026-12-26", "US", 50, path=path)
+            compliance.record_actual("2026-12-26", "US", 50, path=path)
+            compliance.append_instruction("2026-12-26", "US", 0, path=path)
+            s = compliance.summary(path)
+            self.assertEqual((s["recorded"], s["unrecorded"]), (1, 0))
+            self.assertEqual(s["deviations"][0]["diff_pp"], 50.0)
+
+    def test_initial_allocation_from_rules(self):
+        src = (BASE_DIR / "monitor.py").read_text(encoding="utf-8")
+        self.assertNotIn("prev['exec'] if prev else 90\n", src)
+
+
+class CashInterestTests(unittest.TestCase):
+    """[v29.62] 현금 부분 이자와 옛(현금 0%) 결과를 함께 낸다."""
+
+    def test_cash_interest_on_uninvested_part(self):
+        params = RuleParams(initial_allocation=0, region_overrides=())
+        rows = [BacktestRow(date=date(2024, 1, 1), price=100, score=100, cash_rate=3.65),
+                BacktestRow(date=date(2024, 1, 11), price=100, score=100, cash_rate=3.65)]
+        r = run_backtest(rows, params)
+        # 비중 0%, 10일, 연 3.65% → 0.1%
+        self.assertAlmostEqual(r["final_equity"], 1.001)
+        self.assertAlmostEqual(r["final_equity_cash0"], 1.0)
+        self.assertTrue(r["cash_rate_used"])
+
+    def test_csv_accepts_cash_rate(self):
+        from rules import rows_from_csv_text
+        rows = rows_from_csv_text("date,price,score,cash_rate\n2024-01-02,100,0,4.5\n2024-01-03,101,0,4.5\n")
+        self.assertEqual(rows[0].cash_rate, 4.5)
+
+
+class AuditFixTests(unittest.TestCase):
+    """v29.62 전수 점검에서 고친 것."""
+
+    def test_dashboard_rules_hash_matches_approved(self):
+        html = (BASE_DIR / "시장_분석_대시보드_v29_15.html").read_text(encoding="utf-8")
+        self.assertIn("const RULES_SHA256 = '%s';" % APPROVED_PARAMS_SHA256, html)
+
+    def test_dashboard_has_no_visible_version_tags_in_header(self):
+        html = (BASE_DIR / "시장_분석_대시보드_v29_15.html").read_text(encoding="utf-8")
+        head = html.split("<script>", 1)[0]
+        import re
+        visible = re.sub(r"<!--.*?-->", "", head, flags=re.S)
+        self.assertNotRegex(visible, r"\[v29\.\d+\]")
+
+    def test_fmt_asof_normalizes(self):
+        self.assertEqual(monitor._fmt_asof("202610"), "2026-10")
+        self.assertEqual(monitor._fmt_asof("20261224"), "2026-12-24")
+        self.assertEqual(monitor._fmt_asof("2026-12-24"), "2026-12-24")
+        self.assertIsNone(monitor._fmt_asof(None))
+
+    def test_pct_table_rejects_nan(self):
+        with self.assertRaises(ValueError):
+            build_report("date,axis,value\n2020-01-01,인플레,1\n2020-02-01,인플레,nan\n",
+                         walk_forward=False, min_history=1)
+
+    def test_monitor_target_uses_rules_single_source(self):
+        # 목표 = min(곡선, 캡)은 rules.target_allocation 하나로 정한다.
+        from rules import target_allocation
+        us = RULES.for_region("US")
+        self.assertEqual(target_allocation(0, 25, params=us), 25)
+        self.assertEqual(target_allocation(55, 100, params=us), 25)   # 가운데 → 낮은 쪽
