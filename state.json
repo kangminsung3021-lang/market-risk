@@ -406,10 +406,16 @@
   }
  },
  "rules_sha256": "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf",
- "date": "2026-12-25",
- "generated": "2026-12-25T11:45:54+09:00",
- "fails": [],
- "fails_alloc": [],
+ "date": "2026-12-26",
+ "generated": "2026-12-26T03:41:30+09:00",
+ "fails": [
+  "2일확인:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
+  "2일확인:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
+ ],
+ "fails_alloc": [
+  "2일확인:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
+  "2일확인:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
+ ],
  "fails_minor": [],
  "markets": {
   "KR": {
@@ -425,7 +431,7 @@
       "value": -422618.4,
       "top": 50.0,
       "start": 20.0,
-      "full": 1.0,
+      "full": 5.0,
       "n": 547,
       "score": 0,
       "asof": "202610",
@@ -441,7 +447,7 @@
       "value": -8.4448,
       "top": 50.0,
       "start": 20.0,
-      "full": 1.0,
+      "full": 5.0,
       "n": 547,
       "score": 0,
       "asof": "20261130",
@@ -457,7 +463,7 @@
       "value": 3.2345,
       "top": 38.9,
       "start": 20.0,
-      "full": 1.0,
+      "full": 5.0,
       "n": 475,
       "score": 0,
       "asof": "202611",
@@ -494,8 +500,8 @@
      "floor": null
     }
    },
-   "cap": 0,
-   "target": 0,
+   "cap": 25,
+   "target": 25.0,
    "exec": 0.0,
    "alloc_curve": 90.0,
    "prev_exec": 0.0,
@@ -504,16 +510,16 @@
    "pend_count": 0,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "inside_hysteresis_band",
+   "decide_reason": "same_observation_hold",
    "pend_gap": null,
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-24",
+   "prev_date": "2026-12-25",
    "trend_active": true,
    "trend_desc": "전지수 200일선 하회: EWY -23.0%↓",
    "trend_thin": [],
-   "trend_rule": "EWY 200일선 아래면 캡 0%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
+   "trend_rule": "EWY 200일선 아래면 캡 25%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
@@ -533,7 +539,7 @@
       "value": 3.7325,
       "top": 33.8,
       "start": 20.0,
-      "full": 1.0,
+      "full": 10.0,
       "n": 942,
       "score": 0,
       "asof": "2026-11-01",
@@ -549,7 +555,7 @@
       "value": 0.088,
       "top": 36.7,
       "start": 20.0,
-      "full": 1.0,
+      "full": 10.0,
       "n": 2850,
       "score": 0,
       "asof": "2026-12-18",
@@ -565,7 +571,7 @@
       "value": 0.05,
       "top": 50.0,
       "start": 20.0,
-      "full": 1.0,
+      "full": 10.0,
       "n": 6727,
       "score": 0,
       "asof": "2026-12-22",
@@ -589,25 +595,27 @@
     "표본": "기업이익 기반 CAPE 근사 · 실제 CAPE 와 레벨 상관 0.721"
    },
    "cap": 50,
-   "target": 50,
+   "target": 50.0,
    "exec": 0.0,
    "alloc_curve": 90.0,
    "prev_exec": 0.0,
-   "pending": 50.0,
+   "pending": null,
    "pend_stale": false,
-   "pend_count": 1,
+   "pend_count": 0,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "pending_confirmation",
-   "pend_gap": null,
+   "decide_reason": "same_observation_hold",
+   "pend_gap": 1,
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-24",
+   "prev_date": "2026-12-25",
    "trend_active": true,
    "trend_desc": "일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓",
-   "trend_thin": [],
-   "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 0%, 하나만 아래면 50%",
+   "trend_thin": [
+    "SPY 종가가 2일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다."
+   ],
+   "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 25%, 하나만 아래면 50%",
    "core_missing": [],
    "buy_blocked": false,
    "score_invalid": false,
@@ -615,1042 +623,10 @@
    "px": 740.23
   }
  },
- "briefing": {
-  "head": "오늘은 유지입니다. **내일 바뀔 수 있습니다** — 변경 대기 1건.",
-  "sections": [
-   [
-    "오늘 할 일",
-    [
-     "🇰🇷 한국 주식 0% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다.",
-     "🇺🇸 미국 주식 0% 유지 — 50% 로 바꾸라는 신호가 오늘 나왔습니다. 내일도 같은 방향이면 실행합니다."
-    ]
-   ],
-   [
-    "왜 그 숫자인가",
-    [
-     "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
-     "   배분곡선 90% · 추세필터 캡 0% → 작은 쪽 0% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 전지수 200일선 하회: EWY -23.0%↓",
-     "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
-     "   배분곡선 90% · 추세필터 캡 50% → 작은 쪽 50% 가 목표입니다. 캡이 이겼습니다.",
-     "   오늘 실행은 0% 그대로입니다 — 2일 확인을 기다립니다.",
-     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓"
-    ]
-   ],
-   [
-    "믿어도 되는가",
-    [
-     "배분 축 이상 없음. 2일 확인 정상. 오늘 숫자는 그대로 쓸 수 있습니다."
-    ]
-   ],
-   [
-    "배분을 바꾸지 않는 참고",
-    [
-     "🇰🇷 한국 밸류 점수 100 — 실질주가 레벨이 역사상 상위입니다 (이익 분모 없음).",
-     "🇰🇷 한국 과열 가격 선행 44, 안전자산 외면 70.",
-     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 85.",
-     "이 숫자들은 배분을 바꾸지 않습니다. 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다."
-    ]
-   ]
-  ]
- },
- "compliance": {
-  "instructions": 4,
-  "recorded": 0,
-  "unrecorded": 4,
-  "deviation_days": 0,
-  "max_abs_diff_pp": null,
-  "adherence_rate": null,
-  "deviations": []
- },
- "heat": {
-  "axes": [
-   {
-    "name": "가격 선행",
-    "score": 89,
-    "used": 1,
-    "total": 1,
-    "missing": []
-   },
-   {
-    "name": "안전자산 외면",
-    "score": 85,
-    "used": 1,
-    "total": 1,
-    "missing": []
-   }
-  ],
-  "items": [
-   {
-    "key": "P2",
-    "name": "S&P ÷ 기업이익",
-    "axis": "가격 선행",
-    "why": "주가가 벌어들이는 것보다 앞서갔나",
-    "pct": 89.0,
-    "raw": 1.6797,
-    "base": "1971-02~2026-09",
-    "n": 14018
-   },
-   {
-    "key": "Q2",
-    "name": "나스닥 − 금",
-    "axis": "안전자산 외면",
-    "why": "안전자산이 밀려났나",
-    "pct": 85.0,
-    "raw": 0.2596,
-    "base": "2001-08~2026-09",
-    "n": 6276
-   }
-  ],
-  "role": "참고용 · 배분 미반영",
-  "fetch_failed": []
- },
- "heat_kr": {
-  "axes": [
-   {
-    "name": "가격 선행",
-    "score": 44,
-    "used": 2,
-    "total": 2,
-    "missing": []
-   },
-   {
-    "name": "안전자산 외면",
-    "score": 70,
-    "used": 2,
-    "total": 2,
-    "missing": []
-   }
-  ],
-  "items": [
-   {
-    "key": "KP1",
-    "name": "코스피 − 구리",
-    "axis": "가격 선행",
-    "why": "가격이 글로벌 실물보다 앞서갔나",
-    "pct": 88.0,
-    "raw": 0.2521,
-    "base": "2001-08~2026-08",
-    "n": 301
-   },
-   {
-    "key": "KP2",
-    "name": "코스피 − 수출",
-    "axis": "가격 선행",
-    "why": "가격이 국내 실물보다 앞서갔나",
-    "pct": 0.0,
-    "raw": -0.7973,
-    "base": "1995-11~2026-07",
-    "n": 369
-   },
-   {
-    "key": "KQ1",
-    "name": "코스피 − 금",
-    "axis": "안전자산 외면",
-    "why": "안전자산이 밀려났나",
-    "pct": 96.0,
-    "raw": 0.4496,
-    "base": "2001-08~2026-08",
-    "n": 301
-   },
-   {
-    "key": "KQ2",
-    "name": "신용 뒤집기",
-    "axis": "안전자산 외면",
-    "why": "신용시장이 안 무서워하나",
-    "pct": 44.0,
-    "raw": -0.681,
-    "base": "1995-05~2026-07",
-    "n": 375
-   }
-  ],
-  "role": "참고용 · 배분 미반영",
-  "caution": "표본을 반으로 가르면 두 축이 서로 다른 반쪽에서만 작동한다 — 가격 선행는 후반에 부호가 뒤집힌다. 인수인계 11-F",
-  "fetch_failed": []
- },
- "hist": {
-  "US": [
-   {
-    "date": "2026-12-25",
-    "ver": "v29.59",
-    "score": 0,
-    "crash": 0,
-    "bubble": 12,
-    "exec": 0.0,
-    "px": 740.23
-   },
-   {
-    "date": "2026-12-24",
-    "ver": "v29.59",
-    "score": 0,
-    "crash": 0,
-    "bubble": 12,
-    "exec": 0.0,
-    "px": 734.44
-   },
-   {
-    "date": "2026-12-23",
-    "ver": "v29.58",
-    "score": 0,
-    "crash": 0,
-    "bubble": 10,
-    "exec": 0.0,
-    "px": 728.7
-   },
-   {
-    "date": "2026-12-22",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 8,
-    "exec": 0,
-    "px": 731.48
-   },
-   {
-    "date": "2026-12-21",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 1,
-    "exec": 0,
-    "px": 727.39
-   },
-   {
-    "date": "2026-12-20",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 1,
-    "exec": 0,
-    "px": 727.39
-   },
-   {
-    "date": "2026-12-19",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 1,
-    "exec": 0,
-    "px": 727.39
-   },
-   {
-    "date": "2026-12-18",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 719.14
-   },
-   {
-    "date": "2026-12-17",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 696.15
-   },
-   {
-    "date": "2026-12-16",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 688.57
-   },
-   {
-    "date": "2026-12-15",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 698.77
-   },
-   {
-    "date": "2026-12-14",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 705.29
-   },
-   {
-    "date": "2026-12-13",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 705.29
-   },
-   {
-    "date": "2026-12-12",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 705.29
-   },
-   {
-    "date": "2026-12-11",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 5,
-    "exec": 0,
-    "px": 703.5
-   },
-   {
-    "date": "2026-12-10",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 4,
-    "exec": 0,
-    "px": 724.75
-   },
-   {
-    "date": "2026-12-09",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 2,
-    "exec": 0,
-    "px": 724.36
-   },
-   {
-    "date": "2026-12-08",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 2,
-    "exec": 0,
-    "px": 721.14
-   },
-   {
-    "date": "2026-12-07",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 14,
-    "exec": 50,
-    "px": 728.08
-   },
-   {
-    "date": "2026-12-06",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 14,
-    "exec": 50,
-    "px": 728.08
-   },
-   {
-    "date": "2026-12-05",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 14,
-    "exec": 50,
-    "px": 728.08
-   },
-   {
-    "date": "2026-12-04",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 13,
-    "exec": 50,
-    "px": 739.18
-   },
-   {
-    "date": "2026-12-03",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 13,
-    "exec": 0,
-    "px": 738.86
-   },
-   {
-    "date": "2026-12-01",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 10,
-    "exec": 0,
-    "px": 732.92
-   },
-   {
-    "date": "2026-11-30",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 728.32
-   },
-   {
-    "date": "2026-11-29",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 0,
-    "exec": 0,
-    "px": 728.32
-   }
-  ],
-  "KR": [
-   {
-    "date": "2026-12-25",
-    "ver": "v29.59",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0.0,
-    "px": 126.69
-   },
-   {
-    "date": "2026-12-24",
-    "ver": "v29.59",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0.0,
-    "px": 127.34
-   },
-   {
-    "date": "2026-12-23",
-    "ver": "v29.58",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0.0,
-    "px": 124.61
-   },
-   {
-    "date": "2026-12-22",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 127.41
-   },
-   {
-    "date": "2026-12-21",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 125.38
-   },
-   {
-    "date": "2026-12-20",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 125.38
-   },
-   {
-    "date": "2026-12-19",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 125.38
-   },
-   {
-    "date": "2026-12-18",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 128.78
-   },
-   {
-    "date": "2026-12-17",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 123.53
-   },
-   {
-    "date": "2026-12-16",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 119.32
-   },
-   {
-    "date": "2026-12-15",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 120.24
-   },
-   {
-    "date": "2026-12-14",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 142.39
-   },
-   {
-    "date": "2026-12-13",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 142.39
-   },
-   {
-    "date": "2026-12-12",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 142.39
-   },
-   {
-    "date": "2026-12-11",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 142.93
-   },
-   {
-    "date": "2026-12-10",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 150.86
-   },
-   {
-    "date": "2026-12-09",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 146.53
-   },
-   {
-    "date": "2026-12-08",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 144.15
-   },
-   {
-    "date": "2026-12-07",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 148.08
-   },
-   {
-    "date": "2026-12-06",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 148.08
-   },
-   {
-    "date": "2026-12-05",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 148.08
-   },
-   {
-    "date": "2026-12-04",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 155.19
-   },
-   {
-    "date": "2026-12-03",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 148.3
-   },
-   {
-    "date": "2026-12-01",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 144.75
-   },
-   {
-    "date": "2026-11-30",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 135.86
-   },
-   {
-    "date": "2026-11-29",
-    "ver": "v29.15",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
-    "exec": 0,
-    "px": 135.86
-   }
-  ]
- },
- "inputs": [
-  {
-   "src": "FRED",
-   "key": "ICSA",
-   "name": "신규 실업수당",
-   "role": "표시용 · 기각",
-   "code": "ICSA",
-   "url": "https://fred.stlouisfed.org/series/ICSA",
-   "used": false,
-   "cur": 181000.0,
-   "asof": "2026-12-19"
-  },
-  {
-   "src": "FRED",
-   "key": "T10Y2Y",
-   "name": "장단기 금리차",
-   "role": "화면 표시 · v28 기각",
-   "code": "T10Y2Y",
-   "url": "https://fred.stlouisfed.org/series/T10Y2Y",
-   "used": false,
-   "cur": 0.19,
-   "asof": "2026-12-24"
-  },
-  {
-   "src": "FRED",
-   "key": "BAMLH0A0HYM2",
-   "name": "하이일드 스프레드",
-   "role": "화면 표시(신용 모드)",
-   "code": "BAMLH0A0HYM2",
-   "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
-   "used": false,
-   "cur": 3.55,
-   "asof": "2026-12-23"
-  },
-  {
-   "src": "FRED",
-   "key": "WM2NS",
-   "name": "M2 통화량",
-   "role": "표시용 · 기각",
-   "code": "WM2NS",
-   "url": "https://fred.stlouisfed.org/series/WM2NS",
-   "used": false,
-   "cur": 23645.0,
-   "asof": "2026-11-30"
-  },
-  {
-   "src": "FRED",
-   "key": "RSXFS",
-   "name": "소매판매",
-   "role": "표시용 · 기각",
-   "code": "RSXFS",
-   "url": "https://fred.stlouisfed.org/series/RSXFS",
-   "used": false,
-   "cur": 654679.0,
-   "asof": "2026-11-01"
-  },
-  {
-   "src": "FRED",
-   "key": "PCEPILFE",
-   "name": "근원 PCE",
-   "role": "표시용 · 기각",
-   "code": "PCEPILFE",
-   "url": "https://fred.stlouisfed.org/series/PCEPILFE",
-   "used": false,
-   "cur": 131.71,
-   "asof": "2026-11-01"
-  },
-  {
-   "src": "FRED",
-   "key": "UMCSENT",
-   "name": "소비자심리",
-   "role": "표시용 · 기각",
-   "code": "UMCSENT",
-   "url": "https://fred.stlouisfed.org/series/UMCSENT",
-   "used": false,
-   "cur": 51.5,
-   "asof": "2026-11-01"
-  },
-  {
-   "src": "FRED",
-   "key": "VIXCLS",
-   "name": "VIX 지수",
-   "role": "표시용 · 기각",
-   "code": "VIXCLS",
-   "url": "https://fred.stlouisfed.org/series/VIXCLS",
-   "used": false,
-   "cur": 15.68,
-   "asof": "2026-12-23"
-  },
-  {
-   "src": "FRED",
-   "key": "CPIAUCSL",
-   "name": "소비자물가",
-   "role": "축: 미국 인플레",
-   "code": "CPIAUCSL",
-   "url": "https://fred.stlouisfed.org/series/CPIAUCSL",
-   "used": true,
-   "cur": 337.196,
-   "asof": "2026-11-01"
-  },
-  {
-   "src": "FRED",
-   "key": "NFCI",
-   "name": "시카고 금융환경지수",
-   "role": "축: 미국 금융환경",
-   "code": "NFCI",
-   "url": "https://fred.stlouisfed.org/series/NFCI",
-   "used": true,
-   "cur": -0.438,
-   "asof": "2026-12-18"
-  },
-  {
-   "src": "FRED",
-   "key": "CP",
-   "name": "기업이익 (분기)",
-   "role": "거품 축 원자료",
-   "code": "CP",
-   "url": "https://fred.stlouisfed.org/series/CP",
-   "used": false,
-   "cur": 4424.05,
-   "asof": "2026-07-01"
-  },
-  {
-   "src": "FRED",
-   "key": "SP500",
-   "name": "S&P500 지수",
-   "role": "거품 축 원자료",
-   "code": "SP500",
-   "url": "https://fred.stlouisfed.org/series/SP500",
-   "used": false,
-   "cur": 7378.44,
-   "asof": "2026-12-23"
-  },
-  {
-   "src": "FRED",
-   "key": "BAA10Y",
-   "name": "BAA10Y",
-   "role": "표시용",
-   "code": "BAA10Y",
-   "url": "https://fred.stlouisfed.org/series/BAA10Y",
-   "used": false,
-   "cur": 1.58,
-   "asof": "2026-12-23"
-  },
-  {
-   "src": "FRED",
-   "key": "CPSPREAD",
-   "name": "CP금리−국채 스프레드 (DCPF3M−DTB3)",
-   "role": "축: 미국 자금시장",
-   "code": "CP − TB3M 계산값",
-   "url": null,
-   "used": true,
-   "cur": 0.04999999999999982,
-   "asof": "2026-12-22"
-  },
-  {
-   "src": "ECOS",
-   "key": "ca_hist",
-   "name": "경상수지 월별(백만달러) — 축은 12개월 누적",
-   "role": "축: 한국 대외수지",
-   "code": "301Y013/000000",
-   "url": "https://ecos.bok.or.kr/#/Short",
-   "used": true,
-   "cur": 50359.0,
-   "asof": "2026-10"
-  },
-  {
-   "src": "ECOS",
-   "key": "usdkrw_eom",
-   "name": "원달러 월말 기말환율",
-   "role": "축: 한국 환율",
-   "code": "731Y001/0000001",
-   "url": "https://ecos.bok.or.kr/#/Short",
-   "used": true,
-   "cur": 1341.1,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "house",
-   "name": "KB 주택매매가격지수",
-   "role": "축: 한국 주택",
-   "code": "901Y062/P63A",
-   "url": "https://ecos.bok.or.kr/#/Short",
-   "used": true,
-   "cur": 102.74,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "kr_stock",
-   "name": "한국 주가지수",
-   "role": "거품 축 원자료",
-   "code": "902Y002/KOR",
-   "url": "https://ecos.bok.or.kr/#/Short",
-   "used": false,
-   "cur": 256.4,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "kr_cpi",
-   "name": "한국 소비자물가",
-   "role": "거품 축 원자료",
-   "code": "901Y009/0",
-   "url": "https://ecos.bok.or.kr/#/Short",
-   "used": false,
-   "cur": 120.4,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "leading",
-   "name": "선행지수 순환변동치",
-   "role": "표시용 · 기각",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 103.7,
-   "asof": "2026-10"
-  },
-  {
-   "src": "ECOS",
-   "key": "export",
-   "name": "수출금액지수",
-   "role": "표시용 · 기각",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 293.57,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "baserate",
-   "name": "한국은행 기준금리",
-   "role": "표시용",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 3.25,
-   "asof": "2026-12-22"
-  },
-  {
-   "src": "ECOS",
-   "key": "ppi",
-   "name": "생산자물가지수",
-   "role": "표시용 · 기각",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 129.27,
-   "asof": "2026-11"
-  },
-  {
-   "src": "ECOS",
-   "key": "ca",
-   "name": "경상수지 최신 월(백만달러)",
-   "role": "표시용",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 50359.0,
-   "asof": "2026-10"
-  },
-  {
-   "src": "ECOS",
-   "key": "usdkrw",
-   "name": "원달러(일별 최신)",
-   "role": "표시용",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 1335.4,
-   "asof": "2026-12-24"
-  },
-  {
-   "src": "ECOS",
-   "key": "jpykrw",
-   "name": "원엔(100엔)",
-   "role": "표시용 · krCrash 에서 제거됨",
-   "code": "100대지표",
-   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
-   "used": false,
-   "cur": 826.79,
-   "asof": "2026-12-24"
-  }
+ "data_alert": [
+  "배분 관련 수집 실패: 2일확인:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
+  "배분 관련 수집 실패: 2일확인:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
  ],
- "tickers": [
-  {
-   "sym": "QQQ",
-   "desc": "나스닥100",
-   "url": "https://finance.yahoo.com/quote/QQQ",
-   "role": "축: 미국 추세필터",
-   "used": true,
-   "cur": 680.84,
-   "rsi": 56.6,
-   "zRet": 0.67,
-   "zVol": -0.08,
-   "fromHigh": -0.1038,
-   "vsMa200": -0.0112
-  },
-  {
-   "sym": "SPY",
-   "desc": "미국 대형주",
-   "url": "https://finance.yahoo.com/quote/SPY",
-   "role": "축: 미국 추세필터",
-   "used": true,
-   "cur": 740.23,
-   "rsi": 56.8,
-   "zRet": 1.15,
-   "zVol": 0.17,
-   "fromHigh": -0.0499,
-   "vsMa200": 0.0043
-  },
-  {
-   "sym": "VIXY",
-   "desc": "변동성",
-   "url": "https://finance.yahoo.com/quote/VIXY",
-   "role": "표시용",
-   "used": false,
-   "cur": 17.51,
-   "rsi": 41.3,
-   "zRet": -0.9,
-   "zVol": -0.04,
-   "fromHigh": -0.542,
-   "vsMa200": -0.2127
-  },
-  {
-   "sym": "EWY",
-   "desc": "한국",
-   "url": "https://finance.yahoo.com/quote/EWY",
-   "role": "축: 한국 추세필터",
-   "used": true,
-   "cur": 126.69,
-   "rsi": 42.0,
-   "zRet": 0.14,
-   "zVol": 0.73,
-   "fromHigh": -0.422,
-   "vsMa200": -0.2298
-  },
-  {
-   "sym": "USD/KRW",
-   "desc": "원달러",
-   "url": "https://finance.yahoo.com/quote/KRW=X",
-   "role": "표시용",
-   "used": false,
-   "cur": 1334.0641,
-   "rsi": 49.6,
-   "zRet": -0.85,
-   "zVol": 1.01,
-   "fromHigh": -0.1445,
-   "vsMa200": -0.0437
-  }
- ],
- "limits": {
-  "인플레": {
-   "표본": "CPI 전년비 1948~ (942개월). 실시간 검증 2건(2020·2022)",
-   "소급": false
-  },
-  "금융환경": {
-   "표본": "NFCI 52주변화 1972~ (2850주). 2011년 이전은 소급 산출",
-   "소급": true,
-   "주의": "실시간 구간(2011~)에서는 2020년 -7.6%, 2022년 -18%에서 켜졌다. 0.7배로 줄여 쓴다"
-  },
-  "자금시장": {
-   "표본": "CP-국채 1997~ (6727일). 위기 3건(2000·2007·2018)",
-   "소급": false,
-   "주의": "TED 대체재. 리먼 절정 백분위 100%, 코로나 바닥 100%"
-  },
-  "거품": {
-   "표본": "기업이익 기반 CAPE 근사. 실제 CAPE와 레벨 상관 0.721",
-   "소급": false,
-   "주의": "배분에 반영하지 않는다"
-  }
- },
- "limits_kr": {
-  "대외수지": {
-   "표본": "경상수지 12개월 누적 1981~ (547개월). 위기 표본은 1997 하나뿐",
-   "소급": false,
-   "주의": "1996-06 에 상위 3.6%로 켜졌다(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 3.1%). 다만 IMF 1건에 기대고 있어 재현 근거가 얇다"
-  },
-  "환율": {
-   "표본": "원달러 월말 기말환율 전년비 1981~ (547개월)",
-   "소급": false,
-   "주의": "ECOS 일별(731Y001)의 월 마지막 영업일 종가를 12개월 전과 비교한다. 눈금표와 산출 주기가 같다. 월 1회 갱신이라 월중 급등은 다음 달에 반영된다"
-  },
-  "주택": {
-   "표본": "KB 주택매매가격지수 전년비 1987~ (475개월)",
-   "소급": false,
-   "주의": "2021-07 코스피 고점에 상위 10.3%(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 9.6%). 운영은 ECOS 가 그 달 말에 주는 당월 값을 바로 쓴다. 백테스트는 한 달 늦게 본다(lag 1). 그래서 화면 표의 2021-07 값 51 은 백테스트 기준이고 운영 기준으로는 54.5 다. 방어 성과는 어느 쪽이든 같다(비교_주택지연.py)"
-  },
-  "미국전이": {
-   "표본": "한국 위기 8건 중 7건이 외부 충격의 전이였다",
-   "소급": false,
-   "주의": "미국 붕괴 점수를 그대로 가져온다. 한국 위기 방어의 주력은 여전히 추세필터다"
-  },
-  "거품": {
-   "표본": "실질주가(주가지수 ÷ 소비자물가) 1981~ (546개월). v29.7에 부동산에서 교체",
-   "소급": false,
-   "주의": "배분에 반영하지 않는다. 이익 분모가 없어 실적 상승과 거품을 구분하지 못한다. 월별 2개월 지연"
-  }
- },
- "scale": {
-  "방식": "고정 눈금(전체 역사 백분위)",
-  "시작": 80.0,
-  "만점": 99.0,
-  "설명": "80%부터 점수가 시작해 99%에서 100점. 중간 구간은 0. 롤링 z를 쓰던 v29.0은 위기가 길어지면 점수가 떨어져 2009-03 낙폭 -56.5%에 26점이 나왔다."
- },
  "rules_region": {
   "US": {
    "alloc_points": [
@@ -2316,5 +1292,1074 @@
   },
   "stale": false
  },
- "data_alert": []
+ "briefing": {
+  "head": "먼저 볼 것이 3건 있습니다. 배분은 어제와 같습니다.",
+  "sections": [
+   [
+    "오늘 할 일",
+    [
+     "🇰🇷 한국 주식 0% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다.",
+     "🇺🇸 미국 주식 0% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다."
+    ]
+   ],
+   [
+    "왜 그 숫자인가",
+    [
+     "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
+     "   배분곡선 90% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
+     "   추세필터: 전지수 200일선 하회: EWY -23.0%↓",
+     "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
+     "   배분곡선 90% · 추세필터 캡 50% → 작은 쪽 50% 가 목표입니다. 캡이 이겼습니다.",
+     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓"
+    ]
+   ],
+   [
+    "믿어도 되는가",
+    [
+     "🇺🇸 미국 SPY 종가가 2일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다.",
+     "배분 축 수집 실패: 2일확인:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
+     "배분 축 수집 실패: 2일확인:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
+    ]
+   ],
+   [
+    "배분을 바꾸지 않는 참고",
+    [
+     "🇰🇷 한국 밸류 점수 100 — 실질주가 레벨이 역사상 상위입니다 (이익 분모 없음).",
+     "🇰🇷 한국 과열 가격 선행 44, 안전자산 외면 70.",
+     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 85.",
+     "이 숫자들은 배분을 바꾸지 않습니다. 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다."
+    ]
+   ]
+  ]
+ },
+ "compliance": {
+  "instructions": 6,
+  "recorded": 0,
+  "unrecorded": 6,
+  "deviation_days": 0,
+  "max_abs_diff_pp": null,
+  "adherence_rate": null,
+  "latest": {
+   "US": {
+    "date": "2026-12-26",
+    "instructed": 0.0,
+    "actual": null,
+    "diff_pp": null
+   },
+   "KR": {
+    "date": "2026-12-26",
+    "instructed": 0.0,
+    "actual": null,
+    "diff_pp": null
+   }
+  },
+  "avg_cash_pct": 100.0,
+  "deviations": []
+ },
+ "heat": {
+  "axes": [
+   {
+    "name": "가격 선행",
+    "score": 89,
+    "used": 1,
+    "total": 1,
+    "missing": []
+   },
+   {
+    "name": "안전자산 외면",
+    "score": 85,
+    "used": 1,
+    "total": 1,
+    "missing": []
+   }
+  ],
+  "items": [
+   {
+    "key": "P2",
+    "name": "S&P ÷ 기업이익",
+    "axis": "가격 선행",
+    "why": "주가가 벌어들이는 것보다 앞서갔나",
+    "pct": 89.0,
+    "raw": 1.6797,
+    "base": "1971-02~2026-09",
+    "n": 14018
+   },
+   {
+    "key": "Q2",
+    "name": "나스닥 − 금",
+    "axis": "안전자산 외면",
+    "why": "안전자산이 밀려났나",
+    "pct": 85.0,
+    "raw": 0.2596,
+    "base": "2001-08~2026-09",
+    "n": 6276
+   }
+  ],
+  "role": "참고용 · 배분 미반영",
+  "fetch_failed": []
+ },
+ "heat_kr": {
+  "axes": [
+   {
+    "name": "가격 선행",
+    "score": 44,
+    "used": 2,
+    "total": 2,
+    "missing": []
+   },
+   {
+    "name": "안전자산 외면",
+    "score": 70,
+    "used": 2,
+    "total": 2,
+    "missing": []
+   }
+  ],
+  "items": [
+   {
+    "key": "KP1",
+    "name": "코스피 − 구리",
+    "axis": "가격 선행",
+    "why": "가격이 글로벌 실물보다 앞서갔나",
+    "pct": 89.0,
+    "raw": 0.2628,
+    "base": "2001-08~2026-08",
+    "n": 301
+   },
+   {
+    "key": "KP2",
+    "name": "코스피 − 수출",
+    "axis": "가격 선행",
+    "why": "가격이 국내 실물보다 앞서갔나",
+    "pct": 0.0,
+    "raw": -0.7973,
+    "base": "1995-11~2026-07",
+    "n": 369
+   },
+   {
+    "key": "KQ1",
+    "name": "코스피 − 금",
+    "axis": "안전자산 외면",
+    "why": "안전자산이 밀려났나",
+    "pct": 96.0,
+    "raw": 0.4496,
+    "base": "2001-08~2026-08",
+    "n": 301
+   },
+   {
+    "key": "KQ2",
+    "name": "신용 뒤집기",
+    "axis": "안전자산 외면",
+    "why": "신용시장이 안 무서워하나",
+    "pct": 44.0,
+    "raw": -0.681,
+    "base": "1995-05~2026-07",
+    "n": 375
+   }
+  ],
+  "role": "참고용 · 배분 미반영",
+  "caution": "표본을 반으로 가르면 두 축이 서로 다른 반쪽에서만 작동한다 — 가격 선행는 후반에 부호가 뒤집힌다. 인수인계 11-F",
+  "fetch_failed": []
+ },
+ "hist": {
+  "US": [
+   {
+    "date": "2026-12-26",
+    "ver": "v29.62",
+    "score": 0,
+    "crash": 0,
+    "bubble": 12,
+    "exec": 0.0,
+    "px": 740.23
+   },
+   {
+    "date": "2026-12-25",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 12,
+    "exec": 0.0,
+    "px": 740.23
+   },
+   {
+    "date": "2026-12-24",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 12,
+    "exec": 0.0,
+    "px": 734.44
+   },
+   {
+    "date": "2026-12-23",
+    "ver": "v29.58",
+    "score": 0,
+    "crash": 0,
+    "bubble": 10,
+    "exec": 0.0,
+    "px": 728.7
+   },
+   {
+    "date": "2026-12-22",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 8,
+    "exec": 0,
+    "px": 731.48
+   },
+   {
+    "date": "2026-12-21",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 1,
+    "exec": 0,
+    "px": 727.39
+   },
+   {
+    "date": "2026-12-20",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 1,
+    "exec": 0,
+    "px": 727.39
+   },
+   {
+    "date": "2026-12-19",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 1,
+    "exec": 0,
+    "px": 727.39
+   },
+   {
+    "date": "2026-12-18",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 719.14
+   },
+   {
+    "date": "2026-12-17",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 696.15
+   },
+   {
+    "date": "2026-12-16",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 688.57
+   },
+   {
+    "date": "2026-12-15",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 698.77
+   },
+   {
+    "date": "2026-12-14",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 705.29
+   },
+   {
+    "date": "2026-12-13",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 705.29
+   },
+   {
+    "date": "2026-12-12",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 705.29
+   },
+   {
+    "date": "2026-12-11",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 5,
+    "exec": 0,
+    "px": 703.5
+   },
+   {
+    "date": "2026-12-10",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 4,
+    "exec": 0,
+    "px": 724.75
+   },
+   {
+    "date": "2026-12-09",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 2,
+    "exec": 0,
+    "px": 724.36
+   },
+   {
+    "date": "2026-12-08",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 2,
+    "exec": 0,
+    "px": 721.14
+   },
+   {
+    "date": "2026-12-07",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 14,
+    "exec": 50,
+    "px": 728.08
+   },
+   {
+    "date": "2026-12-06",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 14,
+    "exec": 50,
+    "px": 728.08
+   },
+   {
+    "date": "2026-12-05",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 14,
+    "exec": 50,
+    "px": 728.08
+   },
+   {
+    "date": "2026-12-04",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 13,
+    "exec": 50,
+    "px": 739.18
+   },
+   {
+    "date": "2026-12-03",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 13,
+    "exec": 0,
+    "px": 738.86
+   },
+   {
+    "date": "2026-12-01",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 10,
+    "exec": 0,
+    "px": 732.92
+   },
+   {
+    "date": "2026-11-30",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 728.32
+   },
+   {
+    "date": "2026-11-29",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 0,
+    "exec": 0,
+    "px": 728.32
+   }
+  ],
+  "KR": [
+   {
+    "date": "2026-12-26",
+    "ver": "v29.62",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0.0,
+    "px": 126.69
+   },
+   {
+    "date": "2026-12-25",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0.0,
+    "px": 126.69
+   },
+   {
+    "date": "2026-12-24",
+    "ver": "v29.59",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0.0,
+    "px": 127.34
+   },
+   {
+    "date": "2026-12-23",
+    "ver": "v29.58",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0.0,
+    "px": 124.61
+   },
+   {
+    "date": "2026-12-22",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 127.41
+   },
+   {
+    "date": "2026-12-21",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 125.38
+   },
+   {
+    "date": "2026-12-20",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 125.38
+   },
+   {
+    "date": "2026-12-19",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 125.38
+   },
+   {
+    "date": "2026-12-18",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 128.78
+   },
+   {
+    "date": "2026-12-17",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 123.53
+   },
+   {
+    "date": "2026-12-16",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 119.32
+   },
+   {
+    "date": "2026-12-15",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 120.24
+   },
+   {
+    "date": "2026-12-14",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 142.39
+   },
+   {
+    "date": "2026-12-13",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 142.39
+   },
+   {
+    "date": "2026-12-12",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 142.39
+   },
+   {
+    "date": "2026-12-11",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 142.93
+   },
+   {
+    "date": "2026-12-10",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 150.86
+   },
+   {
+    "date": "2026-12-09",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 146.53
+   },
+   {
+    "date": "2026-12-08",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 144.15
+   },
+   {
+    "date": "2026-12-07",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 148.08
+   },
+   {
+    "date": "2026-12-06",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 148.08
+   },
+   {
+    "date": "2026-12-05",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 148.08
+   },
+   {
+    "date": "2026-12-04",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 155.19
+   },
+   {
+    "date": "2026-12-03",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 148.3
+   },
+   {
+    "date": "2026-12-01",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 144.75
+   },
+   {
+    "date": "2026-11-30",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 135.86
+   },
+   {
+    "date": "2026-11-29",
+    "ver": "v29.15",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 0,
+    "px": 135.86
+   }
+  ]
+ },
+ "inputs": [
+  {
+   "src": "FRED",
+   "key": "ICSA",
+   "name": "신규 실업수당",
+   "role": "표시용 · 기각",
+   "code": "ICSA",
+   "url": "https://fred.stlouisfed.org/series/ICSA",
+   "used": false,
+   "cur": 181000.0,
+   "asof": "2026-12-19"
+  },
+  {
+   "src": "FRED",
+   "key": "T10Y2Y",
+   "name": "장단기 금리차",
+   "role": "화면 표시 · v28 기각",
+   "code": "T10Y2Y",
+   "url": "https://fred.stlouisfed.org/series/T10Y2Y",
+   "used": false,
+   "cur": 0.19,
+   "asof": "2026-12-24"
+  },
+  {
+   "src": "FRED",
+   "key": "BAMLH0A0HYM2",
+   "name": "하이일드 스프레드",
+   "role": "화면 표시(신용 모드)",
+   "code": "BAMLH0A0HYM2",
+   "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+   "used": false,
+   "cur": 3.55,
+   "asof": "2026-12-23"
+  },
+  {
+   "src": "FRED",
+   "key": "WM2NS",
+   "name": "M2 통화량",
+   "role": "표시용 · 기각",
+   "code": "WM2NS",
+   "url": "https://fred.stlouisfed.org/series/WM2NS",
+   "used": false,
+   "cur": 23645.0,
+   "asof": "2026-11-30"
+  },
+  {
+   "src": "FRED",
+   "key": "RSXFS",
+   "name": "소매판매",
+   "role": "표시용 · 기각",
+   "code": "RSXFS",
+   "url": "https://fred.stlouisfed.org/series/RSXFS",
+   "used": false,
+   "cur": 654679.0,
+   "asof": "2026-11-01"
+  },
+  {
+   "src": "FRED",
+   "key": "PCEPILFE",
+   "name": "근원 PCE",
+   "role": "표시용 · 기각",
+   "code": "PCEPILFE",
+   "url": "https://fred.stlouisfed.org/series/PCEPILFE",
+   "used": false,
+   "cur": 131.71,
+   "asof": "2026-11-01"
+  },
+  {
+   "src": "FRED",
+   "key": "UMCSENT",
+   "name": "소비자심리",
+   "role": "표시용 · 기각",
+   "code": "UMCSENT",
+   "url": "https://fred.stlouisfed.org/series/UMCSENT",
+   "used": false,
+   "cur": 51.5,
+   "asof": "2026-11-01"
+  },
+  {
+   "src": "FRED",
+   "key": "VIXCLS",
+   "name": "VIX 지수",
+   "role": "표시용 · 기각",
+   "code": "VIXCLS",
+   "url": "https://fred.stlouisfed.org/series/VIXCLS",
+   "used": false,
+   "cur": 15.68,
+   "asof": "2026-12-23"
+  },
+  {
+   "src": "FRED",
+   "key": "CPIAUCSL",
+   "name": "소비자물가",
+   "role": "축: 미국 인플레",
+   "code": "CPIAUCSL",
+   "url": "https://fred.stlouisfed.org/series/CPIAUCSL",
+   "used": true,
+   "cur": 337.196,
+   "asof": "2026-11-01"
+  },
+  {
+   "src": "FRED",
+   "key": "NFCI",
+   "name": "시카고 금융환경지수",
+   "role": "축: 미국 금융환경",
+   "code": "NFCI",
+   "url": "https://fred.stlouisfed.org/series/NFCI",
+   "used": true,
+   "cur": -0.438,
+   "asof": "2026-12-18"
+  },
+  {
+   "src": "FRED",
+   "key": "CP",
+   "name": "기업이익 (분기)",
+   "role": "거품 축 원자료",
+   "code": "CP",
+   "url": "https://fred.stlouisfed.org/series/CP",
+   "used": false,
+   "cur": 4424.05,
+   "asof": "2026-07-01"
+  },
+  {
+   "src": "FRED",
+   "key": "SP500",
+   "name": "S&P500 지수",
+   "role": "거품 축 원자료",
+   "code": "SP500",
+   "url": "https://fred.stlouisfed.org/series/SP500",
+   "used": false,
+   "cur": 7378.44,
+   "asof": "2026-12-23"
+  },
+  {
+   "src": "FRED",
+   "key": "BAA10Y",
+   "name": "BAA10Y",
+   "role": "표시용",
+   "code": "BAA10Y",
+   "url": "https://fred.stlouisfed.org/series/BAA10Y",
+   "used": false,
+   "cur": 1.58,
+   "asof": "2026-12-23"
+  },
+  {
+   "src": "FRED",
+   "key": "CPSPREAD",
+   "name": "CP금리−국채 스프레드 (DCPF3M−DTB3)",
+   "role": "축: 미국 자금시장",
+   "code": "CP − TB3M 계산값",
+   "url": null,
+   "used": true,
+   "cur": 0.04999999999999982,
+   "asof": "2026-12-22"
+  },
+  {
+   "src": "ECOS",
+   "key": "ca_hist",
+   "name": "경상수지 월별(백만달러) — 축은 12개월 누적",
+   "role": "축: 한국 대외수지",
+   "code": "301Y013/000000",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 50359.0,
+   "asof": "2026-10"
+  },
+  {
+   "src": "ECOS",
+   "key": "usdkrw_eom",
+   "name": "원달러 월말 기말환율",
+   "role": "축: 한국 환율",
+   "code": "731Y001/0000001",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 1341.1,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "house",
+   "name": "KB 주택매매가격지수",
+   "role": "축: 한국 주택",
+   "code": "901Y062/P63A",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": true,
+   "cur": 102.74,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "kr_stock",
+   "name": "한국 주가지수",
+   "role": "거품 축 원자료",
+   "code": "902Y002/KOR",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": false,
+   "cur": 256.4,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "kr_cpi",
+   "name": "한국 소비자물가",
+   "role": "거품 축 원자료",
+   "code": "901Y009/0",
+   "url": "https://ecos.bok.or.kr/#/Short",
+   "used": false,
+   "cur": 120.4,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "leading",
+   "name": "선행지수 순환변동치",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 103.7,
+   "asof": "2026-10"
+  },
+  {
+   "src": "ECOS",
+   "key": "export",
+   "name": "수출금액지수",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 293.57,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "baserate",
+   "name": "한국은행 기준금리",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 3.25,
+   "asof": "2026-12-23"
+  },
+  {
+   "src": "ECOS",
+   "key": "ppi",
+   "name": "생산자물가지수",
+   "role": "표시용 · 기각",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 129.27,
+   "asof": "2026-11"
+  },
+  {
+   "src": "ECOS",
+   "key": "ca",
+   "name": "경상수지 최신 월(백만달러)",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 50359.0,
+   "asof": "2026-10"
+  },
+  {
+   "src": "ECOS",
+   "key": "usdkrw",
+   "name": "원달러(일별 최신)",
+   "role": "표시용",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 1335.4,
+   "asof": "2026-12-24"
+  },
+  {
+   "src": "ECOS",
+   "key": "jpykrw",
+   "name": "원엔(100엔)",
+   "role": "표시용 · krCrash 에서 제거됨",
+   "code": "100대지표",
+   "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
+   "used": false,
+   "cur": 826.79,
+   "asof": "2026-12-24"
+  }
+ ],
+ "tickers": [
+  {
+   "sym": "QQQ",
+   "desc": "나스닥100",
+   "url": "https://finance.yahoo.com/quote/QQQ",
+   "role": "축: 미국 추세필터",
+   "used": true,
+   "cur": 680.84,
+   "rsi": 56.6,
+   "zRet": 0.67,
+   "zVol": -0.08,
+   "fromHigh": -0.1038,
+   "vsMa200": -0.0112
+  },
+  {
+   "sym": "SPY",
+   "desc": "미국 대형주",
+   "url": "https://finance.yahoo.com/quote/SPY",
+   "role": "축: 미국 추세필터",
+   "used": true,
+   "cur": 740.23,
+   "rsi": 56.8,
+   "zRet": 1.15,
+   "zVol": 0.17,
+   "fromHigh": -0.0499,
+   "vsMa200": 0.0043
+  },
+  {
+   "sym": "VIXY",
+   "desc": "변동성",
+   "url": "https://finance.yahoo.com/quote/VIXY",
+   "role": "표시용",
+   "used": false,
+   "cur": 17.51,
+   "rsi": 41.3,
+   "zRet": -0.9,
+   "zVol": -0.04,
+   "fromHigh": -0.542,
+   "vsMa200": -0.2127
+  },
+  {
+   "sym": "EWY",
+   "desc": "한국",
+   "url": "https://finance.yahoo.com/quote/EWY",
+   "role": "축: 한국 추세필터",
+   "used": true,
+   "cur": 126.69,
+   "rsi": 42.0,
+   "zRet": 0.14,
+   "zVol": 0.73,
+   "fromHigh": -0.422,
+   "vsMa200": -0.2298
+  },
+  {
+   "sym": "USD/KRW",
+   "desc": "원달러",
+   "url": "https://finance.yahoo.com/quote/KRW=X",
+   "role": "표시용",
+   "used": false,
+   "cur": 1334.0552,
+   "rsi": 49.6,
+   "zRet": -0.85,
+   "zVol": 1.01,
+   "fromHigh": -0.1446,
+   "vsMa200": -0.0437
+  }
+ ],
+ "limits": {
+  "인플레": {
+   "표본": "CPI 전년비 1948~ (942개월). 실시간 검증 2건(2020·2022)",
+   "소급": false
+  },
+  "금융환경": {
+   "표본": "NFCI 52주변화 1972~ (2850주). 2011년 이전은 소급 산출",
+   "소급": true,
+   "주의": "실시간 구간(2011~)에서는 2020년 -7.6%, 2022년 -18%에서 켜졌다. 0.7배로 줄여 쓴다"
+  },
+  "자금시장": {
+   "표본": "CP-국채 1997~ (6727일). 위기 3건(2000·2007·2018)",
+   "소급": false,
+   "주의": "TED 대체재. 리먼 절정 백분위 100%, 코로나 바닥 100%"
+  },
+  "거품": {
+   "표본": "기업이익 기반 CAPE 근사. 실제 CAPE와 레벨 상관 0.721",
+   "소급": false,
+   "주의": "배분에 반영하지 않는다"
+  }
+ },
+ "limits_kr": {
+  "대외수지": {
+   "표본": "경상수지 12개월 누적 1981~ (547개월). 위기 표본은 1997 하나뿐",
+   "소급": false,
+   "주의": "1996-06 에 상위 3.6%로 켜졌다(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 3.1%). 다만 IMF 1건에 기대고 있어 재현 근거가 얇다"
+  },
+  "환율": {
+   "표본": "원달러 월말 기말환율 전년비 1981~ (547개월)",
+   "소급": false,
+   "주의": "ECOS 일별(731Y001)의 월 마지막 영업일 종가를 12개월 전과 비교한다. 눈금표와 산출 주기가 같다. 월 1회 갱신이라 월중 급등은 다음 달에 반영된다"
+  },
+  "주택": {
+   "표본": "KB 주택매매가격지수 전년비 1987~ (475개월)",
+   "소급": false,
+   "주의": "2021-07 코스피 고점에 상위 10.3%(그날 알 수 있었던 값 기준. 데이터 시점으로 재면 9.6%). 운영은 ECOS 가 그 달 말에 주는 당월 값을 바로 쓴다. 백테스트는 한 달 늦게 본다(lag 1). 그래서 화면 표의 2021-07 값 51 은 백테스트 기준이고 운영 기준으로는 54.5 다. 방어 성과는 어느 쪽이든 같다(비교_주택지연.py)"
+  },
+  "미국전이": {
+   "표본": "한국 위기 8건 중 7건이 외부 충격의 전이였다",
+   "소급": false,
+   "주의": "미국 붕괴 점수를 그대로 가져온다. 한국 위기 방어의 주력은 여전히 추세필터다"
+  },
+  "거품": {
+   "표본": "실질주가(주가지수 ÷ 소비자물가) 1981~ (546개월). v29.7에 부동산에서 교체",
+   "소급": false,
+   "주의": "배분에 반영하지 않는다. 이익 분모가 없어 실적 상승과 거품을 구분하지 못한다. 월별 2개월 지연"
+  }
+ },
+ "scale": {
+  "방식": "고정 눈금(전체 역사 백분위)",
+  "시작": 80.0,
+  "만점": 99.0,
+  "설명": "80%부터 점수가 시작해 99%에서 100점. 중간 구간은 0. 롤링 z를 쓰던 v29.0은 위기가 길어지면 점수가 떨어져 2009-03 낙폭 -56.5%에 26점이 나왔다."
+ }
 }
