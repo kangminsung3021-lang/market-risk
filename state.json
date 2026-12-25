@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.60",
+ "version": "v29.61",
  "rules": {
   "alloc_points": [
    [
@@ -390,9 +390,40 @@
   "nfci_axis_scale": 0.7,
   "weight_crash": 1.0,
   "weight_bubble": 0.0,
-  "weight_v4": 0.0
+  "weight_v4": 0.0,
+  "short_trend_ma_days": 0,
+  "short_trend_cap": 100.0,
+  "region_overrides": {
+   "US": {
+    "pct_hi": 90.0,
+    "stuck_gap_pp": 5.0
+   },
+   "KR": {
+    "pct_hi": 95.0,
+    "alloc_points": [
+     [
+      0.0,
+      90.0
+     ],
+     [
+      5.0,
+      50.0
+     ],
+     [
+      40.0,
+      0.0
+     ],
+     [
+      100.0,
+      0.0
+     ]
+    ],
+    "short_trend_ma_days": 50,
+    "short_trend_cap": 50.0
+   }
+  }
  },
- "rules_sha256": "b8221311dfaffda87486ea070d56d6a452d8612466da9dddb1163aadc960d740",
+ "rules_sha256": "6ddc8277ace1efb0f605bbaa2f4b33d39be10b62967122efb37bd7a9267c83bd",
  "date": "2026-12-25",
  "generated": "2026-12-25T11:45:54+09:00",
  "fails": [],
