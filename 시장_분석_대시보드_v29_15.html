@@ -687,6 +687,8 @@ function renderToday(){
       const need = r.confirmation_observations, got = mk.pend_count||1;
       lines.push(`<span class="c-warn">대기 ${got}/${need}회 — 목표 ${mk.pending}% 가 ${need-got}번 더 나오면 실행</span>`);
     }
+    else if(!mk.score_invalid && mk.target!=null && Math.abs(mk.target - mk.exec) >= r.hysteresis_band_pp)
+      lines.push(`<span class="c-warn">목표 ${mk.target}% 와 ${Math.abs(mk.target-mk.exec)}%p 차이 — 새 시세가 나오는 날부터 같은 방향 ${r.confirmation_observations}번이면 실행${mk.decide_reason==='same_observation_hold'?' (오늘은 장이 안 열려 세지 않음)':''}</span>`);
     if(mk.stuck_dir)
       lines.push(`<span class="c-warn">작은 차이 지속 ${mk.stuck_count||0}/${r.stuck_observations}회 — 다 차면 목표로 옮깁니다</span>`);
     if(mk.buy_blocked)

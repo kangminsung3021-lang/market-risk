@@ -563,3 +563,9 @@ class AuditFixTests(unittest.TestCase):
         us = RULES.for_region("US")
         self.assertEqual(target_allocation(0, 25, params=us), 25)
         self.assertEqual(target_allocation(55, 100, params=us), 25)   # 가운데 → 낮은 쪽
+
+    def test_holiday_note_is_not_alloc_failure(self):
+        # 주말·휴일에 Actions 가 빨간불이 되던 것(12-20·12-21 실측).
+        self.assertFalse(monitor.alloc_related(
+            '휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다'))
+        self.assertTrue(monitor.alloc_related('2일확인:직전 실행이 6일 전(2026-12-01) — 대기 방향을 버리고 확인을 다시 받는다'))
