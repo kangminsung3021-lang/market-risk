@@ -396,6 +396,7 @@
   "fx_reentry_gate": false,
   "heat_boost_threshold": 0.0,
   "heat_boost_pct_lo": 70.0,
+  "missing_axis_floor": 50.0,
   "region_overrides": {
    "US": {
     "pct_hi": 90.0,
@@ -406,12 +407,11 @@
     "fx_reentry_gate": true,
     "heat_boost_threshold": 80.0
    }
-  },
-  "missing_axis_floor": 50.0
+  }
  },
  "rules_sha256": "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b",
  "date": "2026-12-26",
- "generated": "2026-12-26T15:26:46+09:00",
+ "generated": "2026-12-26T22:24:58+09:00",
  "fails": [
   "휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
   "휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
@@ -483,7 +483,7 @@
     ],
     [
      "미국전이",
-     0,
+     0.0,
      null,
      {
       "note": "한국 위기 8건 중 7건이 외부 충격의 전이였다"
@@ -1302,7 +1302,7 @@
     ]
    }
   },
-  "stale": false
+  "stale": true
  },
  "briefing": {
   "head": "오늘 배분이 바뀝니다. 그리고 먼저 볼 것이 1건 있습니다 · 내일 바뀔 수 있습니다 — 변경 대기 1건.",
@@ -1479,7 +1479,7 @@
   "US": [
    {
     "date": "2026-12-26",
-    "ver": "v29.64",
+    "ver": "v29.65",
     "score": 0,
     "crash": 0,
     "bubble": 12,
@@ -1724,7 +1724,7 @@
   "KR": [
    {
     "date": "2026-12-26",
-    "ver": "v29.64",
+    "ver": "v29.65",
     "score": 0,
     "crash": 0,
     "bubble": 100,
@@ -2208,7 +2208,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 3.25,
-   "asof": "2026-12-23"
+   "asof": "2026-12-24"
   },
   {
    "src": "ECOS",
@@ -2314,12 +2314,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1333.4483,
-   "rsi": 49.0,
-   "zRet": -0.04,
+   "cur": 1333.1867,
+   "rsi": 48.8,
+   "zRet": -0.06,
    "zVol": 0.99,
-   "fromHigh": -0.1449,
-   "vsMa200": -0.0435
+   "fromHigh": -0.1451,
+   "vsMa200": -0.0437
   }
  ],
  "limits": {
