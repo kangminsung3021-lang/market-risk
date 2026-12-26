@@ -2769,6 +2769,8 @@ def axis_outliers(region, axes):
     평온 쪽 이상값은 점수가 그냥 0이 되므로 단위·집계 오류를 놓칠 수 있다.
     """
     out = []
+    #   2026-12 확인: 한국 대외수지 −422,618(12개월 흑자 4,226억 달러)은 한국은행
+    #   공표치(2026-12-08 '10월 국제수지', 1~10월 누적 3,910.2억 달러)와 같은 실제 값이다.
     for nm, _sc, rw, _dt in axes:
         ax = _HIST_AXIS.get(nm)
         tab = PCT_TABLE.get(ax) if ax else None
@@ -2778,7 +2780,7 @@ def axis_outliers(region, axes):
         if w <= 0:
             continue
         if rw < lo - 3 * w or rw > hi + 3 * w:
-            out.append('%s %s 원값 %s — 역사 범위(50분위 %s ~ 최대 %s)에서 크게 벗어남. 자료를 확인하세요'
+            out.append('%s %s 원값 %s — 역사 범위(50분위 %s ~ 최대 %s)에서 크게 벗어남(이상값 점검 기록)'
                        % ('한국' if region == 'KR' else '미국', nm, _num(rw), _num(lo), _num(hi)))
     return out
 
@@ -3882,7 +3884,7 @@ def main():
     # [v29.65] 결측 축은 평온이 아니다. 한국 미국전이 축도 이 값을 받는다.
     us_new, us_axes = apply_missing_floor('US', us_new, us_axes, hist.get('US', []))
     for _n in axis_outliers('US', us_axes):
-        if _n not in DATA_NOTES: DATA_NOTES.append(_n)
+        FALLBACKS.append(('US', _n))   # [v29.67] 기록만. 확인된 실제 값이 매일 경보가 되지 않게
     # [v29.63] 한국 재계산의 미국전이 축: 미국 이력을 지금 규칙으로 다시 매긴 점수
     global US_REPLAY_SCORES
     US_REPLAY_SCORES = {e['date']: rescore_entry(e, 'US')
@@ -3898,7 +3900,7 @@ def main():
             new_crash, axes = kr_crash_v29(us_new)
             new_crash, axes = apply_missing_floor('KR', new_crash, axes, hist.get('KR', []))
             for _n in axis_outliers('KR', axes):
-                if _n not in DATA_NOTES: DATA_NOTES.append(_n)
+                FALLBACKS.append(('KR', _n))   # [v29.67] 기록만(경보 아님)
         # [v29.3] 거품도 지역별로. 한국은 주택, 미국은 밸류에이션.
         # [v29.5] 한국 거품은 대용지표다. 무엇을 재고 무엇을 안 재는지 함께 싣는다.
         #   0점을 '한국 주식이 싸다'로 읽으면 안 되기 때문이다.
