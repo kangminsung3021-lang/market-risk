@@ -153,17 +153,23 @@ class RuleParams:
                       (80, 132.5885), (85, 138.1357), (90, 146.4587),
                       (95, 161.1232), (97, 180.2279), (99, 226.4118),
                       (100, 421.8000))),
+        # [v29.65] 한국 금리과열 축의 두 재료. 산출: 국고채 3년 월평균의
+        #   6개월 변화(%p, 1995-11~)와 코스피 365일 수익률(%, 1996-01~).
+        ("국고채급등", ((50, -0.1230), (60, 0.0802), (70, 0.2600), (80, 0.4500), (85, 0.5832), (90, 0.7840), (95, 1.2400), (97, 1.7047), (99, 3.3500), (100, 5.4800))),
+        ("코스피과열", ((50, 4.4379), (60, 9.1192), (70, 17.5557), (80, 28.5530), (85, 38.5432), (90, 49.0205), (95, 75.4150), (97, 114.1739), (99, 187.6861), (100, 229.2947))),
     )
     # 눈금표를 만든 표본 수와 단위. 화면 표시용이지만 표와 한 몸이다.
     pct_n: tuple = (
         ("인플레", 942), ("금융환경", 2850), ("자금시장", 6727),
         ("경상수지", 547), ("원달러", 547), ("주택가격", 475),
         ("실질주가", 546),
+        ("국고채급등", 373), ("코스피과열", 7790),
     )
     pct_unit: tuple = (
         ("인플레", "개월"), ("금융환경", "주"), ("자금시장", "일"),
         ("경상수지", "개월"), ("원달러", "개월"), ("주택가격", "개월"),
         ("실질주가", "개월"),
+        ("국고채급등", "개월"), ("코스피과열", "일"),
     )
 
     # 신선도 한도(캘린더 일수). 이보다 묵으면 결측으로 본다.
@@ -229,6 +235,14 @@ class RuleParams:
     #   근거: 누락 14가지 방안 × 빈도·길이 9가지 × 지표 조합 × 미국·한국·
     #   다른 나라 6곳 시험에서 하락 통과와 최대낙폭이 가장 좋았다(CHANGELOG v29.65).
     missing_axis_floor: float = 50.0
+    # [v29.65] 금리과열 축(한국만 켬): 국고채 3년 6개월 상승과 코스피 1년
+    #   수익률이 **둘 다** 높을 때만 켜진다. 두 백분위 중 낮은 쪽을 그 지역의
+    #   점수 시작·만점 백분위(과열 증폭 없이)로 점수화한다. 금리가 빠르게
+    #   오르는데 주가가 비싸면 무너지기 쉽다(미국 1987과 같은 구도).
+    #   한국 2026-02·2026-09 두 하락을 잡고, 흔들기 18가지에서 다른 위기를
+    #   하나도 나쁘게 하지 않았다. 근거가 그 두 건이라 과적합 위험은 남는다
+    #   (사용자 결정). 미국판은 평시 매도와 다른 나라 낙폭이 나빠져 기각.
+    rate_heat_axis: bool = False
 
     # 지역별 덮어쓰기: (지역, ((필드, 값), ...)). 배분·점수·추세 판정은
     # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
@@ -242,7 +256,8 @@ class RuleParams:
         ("US", (("pct_hi", 90.0), ("nfci_axis_scale", 1.0))),
         ("KR", (("pct_hi", 95.0),
                 ("fx_reentry_gate", True),
-                ("heat_boost_threshold", 80.0))),
+                ("heat_boost_threshold", 80.0),
+                ("rate_heat_axis", True))),
     )
 
     def __post_init__(self) -> None:
@@ -434,7 +449,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b"
+APPROVED_PARAMS_SHA256 = "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -1108,6 +1123,30 @@ def missing_axis_score(last_score: float | None,
     if not math.isfinite(last):
         last = 0.0
     return clip(max(last, floor), 0.0, 100.0)
+
+
+def rate_heat_percentile(rate_value: float | None, heat_value: float | None,
+                         params: RuleParams = RULES) -> float | None:
+    """[v29.65] 금리과열 축의 백분위: 두 재료 백분위 중 낮은 쪽. 하나라도 없으면 None."""
+    t = params.pct_table_dict
+    a = percentile_of(t.get("국고채급등") or {}, rate_value) if rate_value is not None else None
+    b = percentile_of(t.get("코스피과열") or {}, heat_value) if heat_value is not None else None
+    if a is None or b is None:
+        return None
+    return min(a, b)
+
+
+def rate_heat_score(pct: float | None, params: RuleParams = RULES) -> float:
+    """[v29.65] 금리과열 백분위 → 0~100 점수. 과열 증폭은 쓰지 않는다."""
+    if pct is None:
+        return 0.0
+    try:
+        p = float(pct)
+    except (TypeError, ValueError):
+        return 0.0
+    if not math.isfinite(p):
+        return 0.0
+    return clip((p - params.pct_lo) / (params.pct_hi - params.pct_lo), 0, 1) * 100
 
 
 def pct_score(table: Mapping[float, float], value: float,

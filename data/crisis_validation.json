@@ -1,9 +1,9 @@
 {
- "rules_sha256": "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b",
- "version": "v29.65",
+ "rules_sha256": "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91",
+ "version": "v29.66",
  "definition": "고점 대비 −15% 이상 하락. 바닥에서 25% 반등하면 다음 하락은 새 구간. 일별 종가.",
  "pass_rule": "흔적(고점 직전 21거래일 안에 기존 규칙 붕괴 점수 20점 이상)이 있으면 고점 당일 보유 50% 이하, 없으면 −20%(닿지 않으면 바닥)에서 50% 이하.",
- "assumptions": "배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용. 한국 과열 증폭은 과열 카드 두 축을 발표 시차 반영해 재현한 값으로 판정(과열 백분위 표는 전체 기간 기준).",
+ "assumptions": "배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용. 한국 과열 증폭은 과열 카드 두 축을 발표 시차 반영해 재현한 값으로 판정(과열 백분위 표는 전체 기간 기준). 한국 금리과열 축은 국고채 3년 월평균(다음 달 1일부터 사용)과 코스피 일별 종가로 재현.",
  "regions": {
   "US": {
    "label": "미국",
@@ -226,18 +226,18 @@
    "index": "코스피",
    "start": "1995-10-20",
    "end": "2026-12-24",
-   "pass": 24,
+   "pass": 26,
    "n": 26,
-   "pass_15": 31,
+   "pass_15": 32,
    "n_15": 33,
-   "avoid_pct": 70,
-   "missed_rebound_pp": 24.2,
-   "calm_cost_pp": -3.71,
-   "cagr_pct": 7.15,
-   "cagr_cash0_pct": 7.15,
+   "avoid_pct": 73,
+   "missed_rebound_pp": 22.3,
+   "calm_cost_pp": -3.87,
+   "cagr_pct": 5.94,
+   "cagr_cash0_pct": 5.94,
    "cash_rate": "없음(한국 금리 자료 미수집, 0%)",
    "buy_hold_cagr_pct": 5.48,
-   "mdd_pct": -32.2,
+   "mdd_pct": -27.6,
    "note": "위기별 지표·회피율·놓친 반등은 현금 수익 0 기준",
    "crises": [
     {
@@ -313,9 +313,9 @@
      "driver": "미국전이",
      "pos_peak": 0.0,
      "pos_at_20_or_trough": 0.0,
-     "strategy_dd_pct": -4.4,
-     "avoided_pct": 81,
-     "reentry_days": 116,
+     "strategy_dd_pct": 0,
+     "avoided_pct": 100,
+     "reentry_days": 638,
      "ok": true
     },
     {
@@ -323,11 +323,11 @@
      "trough": "2000-05-29",
      "drop_pct": -38.1,
      "trace": true,
-     "driver": "미국전이",
+     "driver": "금리과열",
      "pos_peak": 0.0,
-     "pos_at_20_or_trough": 25.0,
-     "strategy_dd_pct": -11.9,
-     "avoided_pct": 69,
+     "pos_at_20_or_trough": 0.0,
+     "strategy_dd_pct": -6.0,
+     "avoided_pct": 84,
      "reentry_days": 401,
      "ok": true
     },
@@ -545,24 +545,24 @@
      "drop_pct": -19.9,
      "trace": false,
      "driver": null,
-     "pos_peak": 90.0,
-     "pos_at_20_or_trough": 90.0,
-     "strategy_dd_pct": -17.2,
-     "avoided_pct": 14,
-     "reentry_days": 0,
-     "ok": false
+     "pos_peak": 65.0,
+     "pos_at_20_or_trough": 20.0,
+     "strategy_dd_pct": -12.2,
+     "avoided_pct": 39,
+     "reentry_days": null,
+     "ok": true
     },
     {
      "peak": "2026-06-22",
      "trough": "2026-07-30",
      "drop_pct": -38.6,
      "trace": true,
-     "driver": "환율",
-     "pos_peak": 20.0,
-     "pos_at_20_or_trough": 0.0,
-     "strategy_dd_pct": -3.0,
-     "avoided_pct": 92,
-     "reentry_days": 6,
+     "driver": "금리과열",
+     "pos_peak": 5.0,
+     "pos_at_20_or_trough": 5.0,
+     "strategy_dd_pct": -2.2,
+     "avoided_pct": 94,
+     "reentry_days": null,
      "ok": true
     },
     {
@@ -571,12 +571,12 @@
      "drop_pct": -33.7,
      "trace": false,
      "driver": null,
-     "pos_peak": 90.0,
-     "pos_at_20_or_trough": 90.0,
-     "strategy_dd_pct": -20.0,
-     "avoided_pct": 41,
+     "pos_peak": 50.0,
+     "pos_at_20_or_trough": 50.0,
+     "strategy_dd_pct": -13.4,
+     "avoided_pct": 60,
      "reentry_days": null,
-     "ok": false
+     "ok": true
     }
    ]
   }

@@ -34,7 +34,7 @@ from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rules import (RULES, alloc_from_score, decide, BacktestRow, replay_state,
                    percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
-                   target_allocation, heat_boost_active, boosted_params, missing_axis_score)
+                   target_allocation, heat_boost_active, boosted_params, missing_axis_score, rate_heat_percentile, rate_heat_score)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -284,7 +284,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.65'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.66'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -347,6 +347,7 @@ HEAT_PROFIT_LAG = 90   # 기업이익은 분기라 분기말 직후엔 아직 �
 HEAT_SYM = {'ixic': '^IXIC', 'gspc': '^GSPC', 'hg': 'HG=F', 'gc': 'GC=F'}
 HEAT = None    # collect_heat() 결과. 배분에 안 쓴다.
 HEAT_KR = None # [v29.20] collect_heat_kr() 결과. 배분에 안 쓴다.
+HEAT_KR_EC = {}  # [v29.65] collect_heat_kr()가 받은 ECOS 원자료. 금리과열 축(배분 경로)이 쓴다.
 HEAT_SERIES = {}  # [v29.20] collect_heat() 가 받아 둔 종가 배열.
 TREND_FLAGS = {}  # [v29.63] 지역별 200일선 하회 여부·조기 재진입. 이력에 남겨 규칙이 바뀌면 다시 계산한다.
 US_REPLAY_SCORES = {}
@@ -1183,6 +1184,8 @@ def collect_heat_kr(ser_us):
     h = calc_heat_kr(_vals('kospi'), ser_us.get('hg'), ser_us.get('gc'),
                      ec.get('export'), _last('corp'), _last('ktb3'))
     h['fetch_failed'] = bad
+    global HEAT_KR_EC
+    HEAT_KR_EC = ec
     return h
 
 
@@ -2247,6 +2250,63 @@ def us_crash_v29():
     return max(s1, s2, s3), parts
 
 
+def kr_rate_heat(ec=None, today=None):
+    """[v29.65] 한국 금리과열 축. (점수, 백분위, 근거)를 돌려준다.
+
+    재료 둘이 **동시에** 높을 때만 켜진다:
+      국고채 3년 월평균의 6개월 변화(%p)와 코스피 365일 수익률(%).
+    점수 = 두 백분위 중 낮은 쪽을 한국 점수 시작·만점 백분위로(과열 증폭 없이).
+    재료가 없거나 묵으면 백분위는 None — 호출부의 결측 규칙(50점 이상)이 받는다.
+    """
+    P = RULES.for_region('KR')
+    ec = HEAT_KR_EC if ec is None else ec
+    today = today or datetime.now(KST).date()
+    r = hv = None; r_asof = h_asof = None
+    kt = sorted((ec or {}).get('ktb3') or [])
+    if kt:
+        m = {t: v for t, v in kt}
+        last_t = kt[-1][0]
+        try:
+            y, mo = int(last_t[:4]), int(last_t[4:6])
+            t6 = y * 12 + mo - 1 - 6
+            k6 = '%04d%02d' % (t6 // 12, t6 % 12 + 1)
+            age_m = (today.year * 12 + today.month) - (y * 12 + mo)
+            if k6 in m and 0 <= age_m <= 2:
+                r = _fin('금리과열', m[last_t] - m[k6]); r_asof = last_t
+            elif k6 not in m:
+                FAILS.append('ECOS:ktb3(6개월 전 값 없음 — 금리과열 축 결측)')
+            else:
+                FAILS.append('ECOS:ktb3(%s — 묵은 값, 금리과열 축 결측)' % last_t)
+        except (ValueError, TypeError):
+            r = None
+    ko = sorted((ec or {}).get('kospi') or [])
+    if ko:
+        try:
+            ds = [datetime.strptime(t, '%Y%m%d').date() for t, _v in ko]
+            d = ds[-1]; tgt = d - timedelta(days=365)
+            i = bisect.bisect_right(ds, tgt) - 1
+            if (today - d).days > TD_MAX_AGE:
+                FAILS.append('ECOS:kospi(%s — 묵은 값, 금리과열 축 결측)' % ko[-1][0])
+            elif i >= 0 and (tgt - ds[i]).days <= 7 and ko[i][1] > 0:
+                hv = _fin('금리과열', (ko[-1][1] / ko[i][1] - 1) * 100); h_asof = ko[-1][0]
+            else:
+                FAILS.append('ECOS:kospi(1년 전 값 없음 — 금리과열 축 결측)')
+        except (ValueError, TypeError):
+            hv = None
+    pct = rate_heat_percentile(r, hv, P) if (r is not None and hv is not None) else None
+    sc_ = rate_heat_score(pct, P)
+    detail = {'value': None if pct is None else round(pct, 1),
+              'top': None if pct is None else round(100 - pct, 1),
+              'start': 100 - P.pct_lo, 'full': 100 - P.pct_hi,
+              'rate': None if r is None else round(r, 3),
+              'heat': None if hv is None else round(hv, 1),
+              'rate_top': None if r is None else round(100 - percentile_of(PCT_TABLE.get('국고채급등') or {}, r), 1),
+              'heat_top': None if hv is None else round(100 - percentile_of(PCT_TABLE.get('코스피과열') or {}, hv), 1),
+              'asof': h_asof or r_asof, 'rate_asof': r_asof,
+              'note': '국고채 3년 6개월 상승과 코스피 1년 수익률이 둘 다 높을 때만 켜진다'}
+    return sc_, pct, detail
+
+
 def kr_crash_v29(us_score):
     """한국 붕괴 점수. 네 축(대외수지·환율·주택·미국전이)의 최댓값.
 
@@ -2327,11 +2387,19 @@ def kr_crash_v29(us_score):
     parts.append(('주택', round(s3, 1), None if hp is None else round(hp, 2),
                   axis_detail('주택가격', hp, (h or {}).get('date'))))
 
+    # ── 축5 금리과열 [v29.65] ──────────────────────────────────
+    #   국고채 금리가 빠르게 오르는데 코스피가 이미 많이 올라 있으면 무너지기
+    #   쉽다. 2026-02·2026-09 두 하락을 지금 축들은 못 봤다(경상 흑자·환율 안정).
+    s5 = 0.0
+    if RULES.for_region('KR').rate_heat_axis:
+        s5, _rh, _rhd = kr_rate_heat()
+        parts.append(('금리과열', round(s5, 1), None if _rh is None else round(_rh, 2), _rhd))
+
     # ── 축4 미국 전이 ───────────────────────────────────────────
     parts.append(('미국전이', round(us_score, 1), None,
                   {'note': '한국 위기 8건 중 7건이 외부 충격의 전이였다'}))
 
-    return max(s1, s2, s3, us_score), parts
+    return max(s1, s2, s3, s5, us_score), parts
 
 
 def bubble_kr_v29():
@@ -2530,6 +2598,20 @@ def rescore_entry(entry, region, us_score=0.0):
     for a in (entry.get('axes_detail') or []):
         nm, raw = a[0], (a[2] if len(a) > 2 else None)
         if nm == '미국전이':
+            continue
+        if nm == '금리과열':
+            # [v29.65] 원값 자리에 두 재료 중 낮은 백분위가 저장된다. 과열 증폭 없이.
+            P0 = RULES.for_region(region)
+            if not P0.rate_heat_axis:
+                continue
+            if raw is None:
+                try:
+                    rec = float(a[1]) if len(a) > 1 and a[1] is not None else None
+                except (TypeError, ValueError):
+                    rec = None
+                best = max(best, missing_axis_score(rec, P0))
+            else:
+                best = max(best, rate_heat_score(raw, P0))
             continue
         ax = _HIST_AXIS.get(nm)
         if ax is None:

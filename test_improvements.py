@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b"
+APPROVED_LITERAL = "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91"
 
 
 def row(day, price, score, **kwargs):
@@ -778,3 +778,76 @@ class MissingAxisFloorTests(unittest.TestCase):
     def test_replay_rescore_treats_missing_as_floor(self):
         e = {'date': '2000-01-01', 'axes_detail': [['인플레', 0, None, None], ['금융환경', 0, 0.0, None]]}
         self.assertEqual(monitor.rescore_entry(e, 'US'), 50.0)
+
+
+class KrRateHeatAxisTests(unittest.TestCase):
+    """[v29.65] 한국 금리과열 축: 국고채 6개월 상승과 코스피 1년 수익이 둘 다 높을 때만."""
+
+    def setUp(self):
+        self._saved_ec = monitor.HEAT_KR_EC
+        self._fails = list(monitor.FAILS)
+
+    def tearDown(self):
+        monitor.HEAT_KR_EC = self._saved_ec
+        monitor.FAILS[:] = self._fails
+
+    @staticmethod
+    def _ec(ktb_now, ktb_6m, kospi_now, kospi_1y, last_day=date(2026, 9, 22)):
+        t0 = last_day.year * 12 + last_day.month - 1
+        ktb = [('%04d%02d' % ((t0 - k) // 12, (t0 - k) % 12 + 1), ktb_now if k == 0 else ktb_6m)
+               for k in range(6, -1, -1)]
+        from datetime import timedelta as _td
+        days = [last_day - _td(days=k) for k in range(370, -1, -1)]
+        kospi = [(d.strftime('%Y%m%d'), kospi_1y if d <= last_day - _td(days=365) else kospi_now) for d in days]
+        return {'ktb3': ktb, 'kospi': kospi}
+
+    def test_only_kr_has_axis(self):
+        self.assertTrue(RULES.for_region('KR').rate_heat_axis)
+        self.assertFalse(RULES.for_region('US').rate_heat_axis)
+        self.assertIn('국고채급등', RULES.pct_table_dict)
+        self.assertIn('코스피과열', RULES.pct_table_dict)
+
+    def test_both_high_fires(self):
+        ec = self._ec(3.0, 1.5, 200.0, 100.0)            # +1.5%p, +100%
+        sc_, pct, det = monitor.kr_rate_heat(ec, today=date(2026, 9, 23))
+        self.assertGreater(pct, 95.0)
+        self.assertEqual(sc_, 100.0)
+        self.assertEqual(det['rate'], 1.5)
+
+    def test_one_high_only_is_calm(self):
+        ec = self._ec(3.0, 1.5, 105.0, 100.0)            # 금리만 급등, 코스피 +5%
+        sc_, pct, _ = monitor.kr_rate_heat(ec, today=date(2026, 9, 23))
+        self.assertEqual(sc_, 0.0)
+        ec = self._ec(1.5, 1.5, 200.0, 100.0)            # 과열만
+        sc_, pct, _ = monitor.kr_rate_heat(ec, today=date(2026, 9, 23))
+        self.assertEqual(sc_, 0.0)
+
+    def test_missing_or_stale_is_missing_not_calm(self):
+        sc_, pct, _ = monitor.kr_rate_heat({}, today=date(2026, 9, 23))
+        self.assertIsNone(pct)
+        ec = self._ec(3.0, 1.5, 200.0, 100.0)
+        sc_, pct, _ = monitor.kr_rate_heat(ec, today=date(2026, 12, 30))   # 석 달 묵음
+        self.assertIsNone(pct)
+        axes = [('금리과열', 0.0, None, None), ('미국전이', 0.0, None, None)]
+        fl, _ = monitor.apply_missing_floor('KR', 0.0, axes, [])
+        self.assertEqual(fl, 50.0)
+
+    def test_kr_crash_includes_axis(self):
+        monitor.HEAT_KR_EC = self._ec(3.0, 1.5, 200.0, 100.0, last_day=date.today())
+        _ec_bak = monitor.EC
+        try:
+            monitor.EC = {}
+            score, parts = monitor.kr_crash_v29(0.0)
+        finally:
+            monitor.EC = _ec_bak
+        names = [p[0] for p in parts]
+        self.assertIn('금리과열', names)
+        self.assertEqual(score, 100.0)
+
+    def test_replay_rescore_uses_axis(self):
+        e = {'date': '2026-09-23', 'axes_detail': [['금리과열', 100.0, 97.0, None]]}
+        self.assertEqual(monitor.rescore_entry(e, 'KR'), 100.0)
+        e2 = {'date': '2026-09-23', 'axes_detail': [['금리과열', 0.0, 70.0, None]]}
+        self.assertEqual(monitor.rescore_entry(e2, 'KR'), 0.0)
+        # 미국 이력에는 이 축이 없다
+        self.assertEqual(monitor.rescore_entry(e, 'US'), 0.0)
