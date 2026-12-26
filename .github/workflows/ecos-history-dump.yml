@@ -13,7 +13,7 @@ concurrency:
 jobs:
   dump:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
         env:
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
           FRED_KEY: ${{ secrets.FRED_KEY }}
-        run: python3 .github/ecos_dump/dump.py
+        run: python3 .github/ecos_dump/alfred.py
       - name: 키가 파일에 섞이지 않았는지 확인
         env:
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
@@ -44,10 +44,10 @@ jobs:
           retention-days: 7
       - name: 같은 브랜치에 CSV 커밋 (공개 통계값만)
         run: |
-          mkdir -p data/ecos_history && cp ecos_out/*.csv ecos_out/fails.txt data/ecos_history/
+          mkdir -p data/ecos_history && cp ecos_out/*.csv ecos_out/fails_alfred.txt data/ecos_history/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ecos_history
           git diff --cached --quiet && exit 0
-          git commit -m "ECOS·가격 이력 덤프 (검증용)"
+          git commit -m "ALFRED 수정 전 값 덤프 (검증용)"
           git push origin HEAD:ecos-history-dump
