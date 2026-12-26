@@ -57,8 +57,13 @@ body{margin:0;background:var(--bg);color:var(--txt);font-size:13px;}
    나란히 있으면 사용자는 셋을 연결해 읽는다. 무엇이 배분을 정하는
    숫자인지 숫자 옆에 적어야 오해가 안 생긴다. */
 .role-tag{margin-top:6px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;display:inline-block;letter-spacing:0.2px;}
-.role-on{background:rgba(46,158,91,0.15);color:#4cc07d;}
+.role-on{background:rgba(46,158,91,0.18);color:#4cc07d;}
 .role-off{background:rgba(255,255,255,0.06);color:var(--muted);}
+/* 결정에 쓰는 숫자와 안 쓰는 숫자를 한눈에 가른다(사용자 선택: 다 보이되 표시). */
+.role-tag.role-on,.role-tag.role-off{font-size:12px;padding:3px 9px;margin-top:8px;}
+.role-tag.role-off{border:1px dashed rgba(255,255,255,0.25);}
+.score-box.box-on{border:1px solid rgba(76,192,125,0.55);}
+.score-box.box-off .score-val,.score-box.box-off .bar-fill{opacity:.45;filter:grayscale(1);}
 .flow{margin-top:10px;padding:10px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);}
 .flow-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;}
 .flow-sep{border-top:1px solid rgba(255,255,255,0.12);margin:5px 0;}
@@ -209,7 +214,7 @@ details.fold[open]>summary{margin-bottom:12px;}
 
   <div id="pane_heat">
   <div class="sec-wrap">
-    <div class="sec-hd">🔥 시장 과열 <span class="badge">표시 전용 · 배분 미반영</span></div>
+    <div class="sec-hd">🔥 시장 과열 <span class="badge">결정에 안 씀</span></div>
     <div class="grid-2">
       <div class="card" id="heatkr" style="display:none"></div>
       <div class="card" id="heatus" style="display:none"></div>
@@ -219,7 +224,7 @@ details.fold[open]>summary{margin-bottom:12px;}
 
   <div id="pane_temp">
   <div class="sec-wrap">
-    <div class="sec-hd">🌡️ 시장 온도 <span class="badge">붕괴 점수 · 축 중 최댓값</span></div>
+    <div class="sec-hd">🌡️ 시장 온도 <span class="badge">붕괴 점수만 결정에 씀</span></div>
     <div class="grid-2">
       <div class="card" id="s1kr"><div class="ph">-</div></div>
       <div class="card" id="s1us"><div class="ph">-</div></div>
@@ -229,7 +234,7 @@ details.fold[open]>summary{margin-bottom:12px;}
 
   <div id="pane_alloc">
   <div class="sec-wrap">
-    <div class="sec-hd">📌 오늘의 배분 <span class="badge">이 숫자가 곧 주식 비중</span></div>
+    <div class="sec-hd">📌 오늘의 배분 <span class="badge">결정 결과 = 주식 비중</span></div>
     <div class="grid-2">
       <div class="card" id="s3kr"><div class="ph">🇰🇷 한국 — state.json 을 열어 주세요</div></div>
       <div class="card" id="s3us"><div class="ph">🇺🇸 미국 — state.json 을 열어 주세요</div></div>
@@ -777,7 +782,7 @@ function renderS1Card(region){
   el.innerHTML = `
 <div class="card-hd"><h3>${flag} ${lbl}</h3></div>
 <div class="score-row">
-  <div class="score-box">
+  <div class="score-box box-off">
     <div class="score-label">밸류 점수</div>
     <!-- 크기는 원래대로 둔다. 밸류는 밸류 점수로 보는 것이
          이 자리의 목적이다. 대신 **그 점수가 뭘 뜻하는지 한 줄** 붙인다.
@@ -785,13 +790,13 @@ function renderS1Card(region){
          말하지 2등과 얼마나 차이 나는지는 말하지 않는다. -->
     <div class="score-val ${cCls(bs)}">${bs}</div>
     <div class="bar-bg"><div class="bar-fill ${bCls(bs)}" style="width:${bs}%"></div></div>
-    <div class="role-tag role-off">참고용 · 배분 미반영</div>
+    <div class="role-tag role-off">결정에 안 씀</div>
   </div>
-  <div class="score-box">
+  <div class="score-box box-on">
     <div class="score-label">붕괴 점수</div>
     <div class="score-val ${cCls(cs)}">${cs}</div>
     <div class="bar-bg"><div class="bar-fill ${bCls(cs)}" style="width:${cs}%"></div></div>
-    <div class="role-tag role-on">배분을 정하는 숫자</div>
+    <div class="role-tag role-on">결정에 씀</div>
   </div>
 </div>
 <div class="comment">${comment}</div>
@@ -879,11 +884,11 @@ function renderHeatCard(region){
       ? `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝 — 빠짐: ${esc((a.missing||[]).join(', '))}</div>`
       : `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝</div>`;
     return `
-  <div class="score-box">
+  <div class="score-box box-off">
     <div class="score-label">${esc(a.name)}</div>
     <div class="score-val ${v===null?'':cCls(v)}">${v===null?'—':v}</div>
     <div class="bar-bg"><div class="bar-fill ${v===null?'':bCls(v)}" style="width:${v===null?0:v}%"></div></div>
-    <div class="role-tag role-off">${esc(h.role||'참고용 · 배분 미반영')}</div>
+    <div class="role-tag role-off">결정에 안 씀</div>
     ${miss}
   </div>`;
   }).join('');
@@ -1196,18 +1201,18 @@ function renderS3(region){
   el.innerHTML = `
 <div class="card-hd"><h3>${flag} ${lbl} 자산 배분</h3></div>
 <div class="score-row">
-  <div class="score-box">
+  <div class="score-box box-on">
     <div class="score-label">붕괴 점수</div>
     <div class="score-val ${cCls(mk.crash)}">${Math.round(mk.crash)}</div>
     <div class="bar-bg"><div class="bar-fill ${bCls(mk.crash)}" style="width:${mk.crash}%"></div></div>
-    <div class="role-tag role-on">배분을 정하는 숫자</div>
+    <div class="role-tag role-on">결정에 씀</div>
   </div>
-  <div class="score-box">
+  <div class="score-box box-on">
     <div class="score-label">실행 배분</div>
     <div class="score-val ${mk.score_invalid?'c-danger':''}">${
 mk.score_invalid?'—':mk.exec+'%'}</div>
     <div class="bar-bg"><div class="bar-fill ${mk.score_invalid?'bg-danger':'bg-neutral'}" style="width:${mk.exec}%"></div></div>
-    <div class="role-tag role-on">오늘 맞출 주식 비중</div>
+    <div class="role-tag role-on">결정 결과 · 오늘 맞출 주식 비중</div>
     ${(!mk.score_invalid && mk.target!=null && mk.target!==mk.exec)
       ? `<div class="r-sub" style="margin-top:6px;">목표 ${mk.target}% · ${mk.pending!=null?'확인 대기 '+(mk.pend_count||1)+'회':'확인 시작 전'}</div>` : ''}
   </div>
