@@ -23,6 +23,7 @@
     같은 날 같은 내용의 메일은 다시 보내지 않는다.
 """
 import os, io, json, time, math, smtplib, ssl, sys, bisect, hashlib
+from dataclasses import replace as dc_replace
 import urllib.request, urllib.parse
 from pathlib import Path
 from email.mime.text import MIMEText
@@ -34,7 +35,7 @@ from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rules import (RULES, alloc_from_score, decide, BacktestRow, replay_state,
                    percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
-                   target_allocation, heat_boost_active, boosted_params, missing_axis_score, rate_heat_percentile, rate_heat_score)
+                   target_allocation, heat_boost_active, boosted_params, missing_axis_score, rate_heat_percentile, rate_heat_score, monthly_release_stale)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -284,7 +285,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.66'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.67'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -1237,6 +1238,7 @@ def fetch_td_one(sym):
     return st
 
 DATA_ALERTS = []  # [v29.62] 자료 이상 경보(핵심 결측·대체·묵음·점수 무효)
+DATA_NOTES = []   # [v29.67] 계산 중에 쌓는 자료 경보(과열 결측·이상값). 경보 목록에 붙는다.
 TD_SUBSTITUTED = set()  # [v29.62] 어제 값으로 메운 TwelveData 종목
 FALLBACKS = []  # (sym, 'retry'|'stale'|'missing'|'fred') — 결측 경고·투명성용 기록
 VIX_SRC = '미확인'  # VIX를 어느 소스에서 받았는지 (실시간 여부 추적)
@@ -1362,6 +1364,21 @@ def fetch_all(prev_stats=None):
         if not d:
             continue
         _age = _age_days(d.get('date'))
+        _due = dict(RULES.monthly_release_due).get(sid)
+        if _due is not None:
+            # [v29.67] 월간 발표 계열은 발표 일정으로 본다. 다음 달 값의 발표 마감
+            #   (관측월+2월 _due일)이 지나도 이 관측월이 최신이면 결측이다.
+            try:
+                _obs = datetime.strptime(str(d.get('date'))[:10], '%Y-%m-%d').date()
+            except (ValueError, TypeError):
+                _obs = None
+            if _obs is None:
+                FR[sid] = None
+                FAILS.append('FRED:%s(날짜 없음)' % sid)
+            elif monthly_release_stale(_obs, datetime.now(KST).date(), _due):
+                FR[sid] = None
+                FAILS.append('FRED:%s(%s 이후 발표가 마감 %d일을 넘김)' % (sid, _obs.isoformat()[:7], _due))
+            continue
         _lim = FRED_MAX_AGE.get(sid)
         if _lim is None:
             continue
@@ -2120,7 +2137,8 @@ def kr_heat_boost_info():
     return {'heat': None if hv is None else round(hv, 1),
             'threshold': P.heat_boost_threshold,
             'pct_lo_boosted': P.heat_boost_pct_lo,
-            'on': heat_boost_active(hv, P)}
+            'on': heat_boost_active(hv, P) or (hv is None and bool(P.heat_missing_boost and P.heat_boost_threshold)),
+            'missing': hv is None}
 
 
 def _axis_params(axis):
@@ -2132,7 +2150,12 @@ def _axis_params(axis):
     #   미국 축은 과열 증폭이 꺼져 있어(heat_boost_threshold=0) 그대로다.
     #   미국전이 축은 미국 점수를 그대로 받으므로 여기를 거치지 않는다.
     if rg == 'KR':
-        return boosted_params(kr_heat_value(), P)
+        hv = kr_heat_value()
+        if hv is None and P.heat_missing_boost and P.heat_boost_threshold:
+            _n = '한국 과열 자료 없음 — 과열 증폭을 켠 것으로 계산(점수 시작 백분위 %g→%g)' % (P.pct_lo, P.heat_boost_pct_lo)
+            if _n not in DATA_NOTES:
+                DATA_NOTES.append(_n); FALLBACKS.append(('KR', _n))
+        return boosted_params(hv, P, heat_known=True)
     return P
 
 
@@ -2593,7 +2616,9 @@ def rescore_entry(entry, region, us_score=0.0):
     """
     P = RULES.for_region(region)
     if region == 'KR':
-        P = boosted_params((entry.get('heat') or {}).get('avg'), P)
+        _h = entry.get('heat')
+        P = boosted_params((_h or {}).get('avg'), P,
+                           heat_known=isinstance(_h, dict) and 'avg' in _h)
     best = 0.0
     for a in (entry.get('axes_detail') or []):
         nm, raw = a[0], (a[2] if len(a) > 2 else None)
@@ -2722,6 +2747,49 @@ def recap_entry(entry, region):
     return cap
 
 
+def entry_blocked(e):
+    """[v29.67] 이력 한 줄이 매수 차단 날이었나.
+
+    v29.67 부터는 blocked_in 이 남는다. 그 전 줄은 붕괴 축 원값이 비어 있으면
+    차단 날로 본다(그때 규칙도 축 결측이면 매수를 막았다). 티커 결측은 옛
+    줄에서 알 수 없다.
+    """
+    if 'blocked_in' in e:
+        return bool(e.get('blocked_in'))
+    for a in (e.get('axes_detail') or []):
+        if a and a[0] != '미국전이' and len(a) > 2 and a[2] is None:
+            return True
+    return False
+
+
+def axis_outliers(region, axes):
+    """[v29.67] 원값이 눈금표 범위에서 터무니없이 먼 축(경보만, 배분은 안 바꾼다).
+
+    기준: 50분위에서 100분위까지 폭의 3배를 넘어 바깥에 있으면 알린다.
+    평온 쪽 이상값은 점수가 그냥 0이 되므로 단위·집계 오류를 놓칠 수 있다.
+    """
+    out = []
+    for nm, _sc, rw, _dt in axes:
+        ax = _HIST_AXIS.get(nm)
+        tab = PCT_TABLE.get(ax) if ax else None
+        if rw is None or not tab:
+            continue
+        ks = sorted(tab); lo, hi = tab[ks[0]], tab[ks[-1]]; w = hi - lo
+        if w <= 0:
+            continue
+        if rw < lo - 3 * w or rw > hi + 3 * w:
+            out.append('%s %s 원값 %s — 역사 범위(50분위 %s ~ 최대 %s)에서 크게 벗어남. 자료를 확인하세요'
+                       % ('한국' if region == 'KR' else '미국', nm, _num(rw), _num(lo), _num(hi)))
+    return out
+
+
+def _num(v):
+    try:
+        return '{:,.4g}'.format(v) if abs(v) < 1000 else '{:,.0f}'.format(v)
+    except (TypeError, ValueError):
+        return str(v)
+
+
 def replay_region(entries, region, us_scores=None, max_rows=60, max_days=120):
     """[v29.63] 오늘을 뺀 최근 이력을 지금 규칙으로 다시 돌린 마지막 상태(없으면 None)."""
     rows = []
@@ -2733,8 +2801,11 @@ def replay_region(entries, region, us_scores=None, max_rows=60, max_days=120):
         last_d = datetime.strptime(es[-1]['date'], '%Y-%m-%d').date()
     except (ValueError, TypeError):
         return None
+    _all = es
     es = [e for e in es[-max_rows:]
           if (last_d - datetime.strptime(e['date'], '%Y-%m-%d').date()).days <= max_days]
+    _k = _all.index(es[0]) if es else 0
+    _before = _all[_k - 1] if _k > 0 else es[0]   # 구간 직전에 실제로 들고 있던 배분
     prev_px = None
     for e in es:
         px = e.get('px')
@@ -2744,10 +2815,19 @@ def replay_region(entries, region, us_scores=None, max_rows=60, max_days=120):
         rows.append(BacktestRow(
             date=datetime.strptime(e['date'], '%Y-%m-%d').date(), price=float(price),
             score=round(rescore_entry(e, region, us), 4), trend_cap=float(recap_entry(e, region)),
-            valid=not e.get('invalid'), new_observation=new_obs))
+            valid=not e.get('invalid'), new_observation=new_obs,
+            buy_blocked=entry_blocked(e)))
         if px:
             prev_px = px
-    st = replay_state(rows, RULES.for_region(region))
+    # [v29.67] 출발 배분은 재계산 구간 첫 줄이 실제로 들고 있던 배분이다(전에는 90%).
+    P = RULES.for_region(region)
+    try:
+        _start = float(_before.get('exec'))
+        if math.isfinite(_start) and 0.0 <= _start <= 100.0:
+            P = dc_replace(P, initial_allocation=_start)
+    except (TypeError, ValueError):
+        pass
+    st = replay_state(rows, P)
     if st is None:
         return None
     st['rows'] = len(rows)
@@ -3801,6 +3881,8 @@ def main():
     us_new, us_axes = us_crash_v29()
     # [v29.65] 결측 축은 평온이 아니다. 한국 미국전이 축도 이 값을 받는다.
     us_new, us_axes = apply_missing_floor('US', us_new, us_axes, hist.get('US', []))
+    for _n in axis_outliers('US', us_axes):
+        if _n not in DATA_NOTES: DATA_NOTES.append(_n)
     # [v29.63] 한국 재계산의 미국전이 축: 미국 이력을 지금 규칙으로 다시 매긴 점수
     global US_REPLAY_SCORES
     US_REPLAY_SCORES = {e['date']: rescore_entry(e, 'US')
@@ -3815,6 +3897,8 @@ def main():
         else:
             new_crash, axes = kr_crash_v29(us_new)
             new_crash, axes = apply_missing_floor('KR', new_crash, axes, hist.get('KR', []))
+            for _n in axis_outliers('KR', axes):
+                if _n not in DATA_NOTES: DATA_NOTES.append(_n)
         # [v29.3] 거품도 지역별로. 한국은 주택, 미국은 밸류에이션.
         # [v29.5] 한국 거품은 대용지표다. 무엇을 재고 무엇을 안 재는지 함께 싣는다.
         #   0점을 '한국 주식이 싸다'로 읽으면 안 되기 때문이다.
@@ -4090,6 +4174,7 @@ def main():
                'pending':pending,'pend_dir':pend_dir,'pend_count':pend_count,
                'stuck_dir':stuck_dir,'stuck_count':stuck_count,
                'decide_reason':decide_reason,
+               'blocked_in':bool(core_missing),   # [v29.67] 그날 매수 차단 입력. 규칙 변경 재계산이 쓴다.
                'heat':heat_hist_entry(region),   # [v29.63] 브리핑의 어제 대비 화살표용
                'state_basis':RULES.sha256,       # [v29.63] 이 줄의 실행 상태를 만든 규칙
                'tflags':TREND_FLAGS.get(region),   # [v29.63] 규칙이 바뀌면 캡을 다시 계산
@@ -4214,6 +4299,9 @@ def main():
     # [v29.62] 자료 이상 경보. 결측이 조용히 0점(평온)으로 읽히지 않게
     #   메일 제목과 화면 첫 줄에 올린다. 메일 설정이 없으면 Actions 경고로 남긴다.
     DATA_ALERTS.clear()
+    for _n in DATA_NOTES:
+        if _n not in DATA_ALERTS:
+            DATA_ALERTS.append(_n)
     for c in cards:
         _lbl = c.get('region') or c['label']
         if c.get('score_invalid'):

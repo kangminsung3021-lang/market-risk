@@ -243,6 +243,16 @@ class RuleParams:
     #   하나도 나쁘게 하지 않았다. 근거가 그 두 건이라 과적합 위험은 남는다
     #   (사용자 결정). 미국판은 평시 매도와 다른 나라 낙폭이 나빠져 기각.
     rate_heat_axis: bool = False
+    # [v29.67] 월간 발표 계열의 신선도는 일수가 아니라 발표 일정으로 본다.
+    #   (계열, 마감일): 관측월 m 다음 달(m+1) 값은 m+2월 마감일까지 나와야 한다.
+    #   그날이 지나도 m이 최신이면 결측이다. 70일 한도는 미국 물가 발표 직전
+    #   1~5일마다(2027년 8번) 묵은 값으로 판정해 가짜 매도를 냈다. BLS 발표는
+    #   보통 10~14일이라 27일 마감이면 2주 가까이 늦어진 발표만 결측이 된다
+    #   (2013·2025 정부 폐쇄 때의 실제 지연은 잡힌다).
+    monthly_release_due: tuple = (("CPIAUCSL", 27),)
+    # [v29.67] 한국 과열 값이 없으면 증폭을 켠 것으로 본다(결측을 평온으로
+    #   읽지 않는다). 전에는 조용히 꺼졌다.
+    heat_missing_boost: bool = False
 
     # 지역별 덮어쓰기: (지역, ((필드, 값), ...)). 배분·점수·추세 판정은
     # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
@@ -257,7 +267,8 @@ class RuleParams:
         ("KR", (("pct_hi", 95.0),
                 ("fx_reentry_gate", True),
                 ("heat_boost_threshold", 80.0),
-                ("rate_heat_axis", True))),
+                ("rate_heat_axis", True),
+                ("heat_missing_boost", True))),
     )
 
     def __post_init__(self) -> None:
@@ -338,6 +349,9 @@ class RuleParams:
             raise ValueError("heat_boost_threshold는 0~100이어야 합니다")
         if not (0.0 <= self.heat_boost_pct_lo < self.pct_hi):
             raise ValueError("heat_boost_pct_lo는 0 이상, pct_hi 미만이어야 합니다")
+        for _sid, _due in self.monthly_release_due:
+            if not (1 <= int(_due) <= 28):
+                raise ValueError("monthly_release_due의 마감일은 1~28이어야 합니다")
         _finite("missing_axis_floor", self.missing_axis_floor)
         if not (0.0 <= self.missing_axis_floor <= 100.0):
             raise ValueError("missing_axis_floor는 0~100이어야 합니다")
@@ -382,7 +396,7 @@ class RuleParams:
             data["pct_table"] = tuple(
                 (axis, tuple(tuple(p) for p in points)) for axis, points in items
             )
-        for name in ("pct_n", "pct_unit", "fred_max_age"):
+        for name in ("pct_n", "pct_unit", "fred_max_age", "monthly_release_due"):
             if name in data:
                 raw = data[name]
                 items = raw.items() if isinstance(raw, Mapping) else raw
@@ -408,6 +422,7 @@ class RuleParams:
         data["pct_n"] = dict(self.pct_n)
         data["pct_unit"] = dict(self.pct_unit)
         data["fred_max_age"] = dict(self.fred_max_age)
+        data["monthly_release_due"] = dict(self.monthly_release_due)
         data["core_us"] = list(self.core_us)
         data["core_kr"] = list(self.core_kr)
         data["region_overrides"] = {
@@ -449,7 +464,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91"
+APPROVED_PARAMS_SHA256 = "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -1100,11 +1115,33 @@ def heat_boost_active(heat: float | None, params: RuleParams = RULES) -> bool:
     return math.isfinite(h) and h >= params.heat_boost_threshold
 
 
-def boosted_params(heat: float | None, params: RuleParams = RULES) -> RuleParams:
-    """과열 증폭이 켜진 날이면 점수 시작 백분위를 낮춘 규칙을, 아니면 그대로."""
-    if heat_boost_active(heat, params):
+def boosted_params(heat: float | None, params: RuleParams = RULES,
+                   *, heat_known: bool = False) -> RuleParams:
+    """과열 증폭이 켜진 날이면 점수 시작 백분위를 낮춘 규칙을, 아니면 그대로.
+
+    [v29.67] heat_known=True(그날 과열을 재려 했다는 기록이 있음)인데 값이
+    없으면, heat_missing_boost가 켜진 지역은 증폭을 켠 것으로 본다. 기록이
+    없는 옛 이력(heat_known=False)은 추측하지 않고 종전처럼 끈다.
+    """
+    missing_on = (heat_known and params.heat_missing_boost and params.heat_boost_threshold
+                  and not _finite_or_none(heat))
+    if missing_on or heat_boost_active(heat, params):
         return replace(params, pct_lo=params.heat_boost_pct_lo, region_overrides=())
     return params
+
+
+def _finite_or_none(v) -> bool:
+    try:
+        return v is not None and math.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def monthly_release_stale(obs: date, today: date, due_day: int) -> bool:
+    """[v29.67] 관측월 obs가 최신인 채로 다음 달 값의 발표 마감(m+2월 due_day)을 넘겼나."""
+    t = obs.year * 12 + obs.month - 1 + 2
+    deadline = date(t // 12, t % 12 + 1, int(due_day))
+    return today > deadline
 
 
 def missing_axis_score(last_score: float | None,

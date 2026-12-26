@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91"
+APPROVED_LITERAL = "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369"
 
 
 def row(day, price, score, **kwargs):
@@ -597,8 +597,9 @@ class HeatBoostTests(unittest.TestCase):
             self.assertEqual(monitor._axis_params("인플레").pct_lo, RULES.for_region("US").pct_lo)
             monitor.HEAT_KR = {"axes": [{"score": 44}, {"score": 70}]}
             self.assertEqual(monitor._axis_params("경상수지").pct_lo, 80.0)
+            # [v29.67] 과열 자료가 없으면 증폭을 켠 것으로 본다(결측을 평온으로 읽지 않음)
             monitor.HEAT_KR = None
-            self.assertEqual(monitor._axis_params("원달러").pct_lo, 80.0)
+            self.assertEqual(monitor._axis_params("원달러").pct_lo, 70.0)
         finally:
             monitor.HEAT_KR = saved
 
@@ -620,7 +621,8 @@ class HeatBoostTests(unittest.TestCase):
             self.assertEqual((kr["lead"], kr["safe"], kr["avg"], kr["boost"]), (90, 74, 82.0, True))
             monitor.HEAT_KR = None
             kr = monitor.heat_hist_entry("KR")
-            self.assertEqual((kr["lead"], kr["avg"], kr["boost"]), (None, None, False))
+            # [v29.67] 과열을 못 받은 날은 증폭을 켠 것으로 계산한다
+            self.assertEqual((kr["lead"], kr["avg"], kr["boost"]), (None, None, True))
         finally:
             monitor.HEAT, monitor.HEAT_KR = su, sk
 
@@ -851,3 +853,95 @@ class KrRateHeatAxisTests(unittest.TestCase):
         self.assertEqual(monitor.rescore_entry(e2, 'KR'), 0.0)
         # 미국 이력에는 이 축이 없다
         self.assertEqual(monitor.rescore_entry(e, 'US'), 0.0)
+
+
+
+class ReviewFixesV2967Tests(unittest.TestCase):
+    """[v29.67] 코드 검토에서 나온 세 가지."""
+
+    def setUp(self):
+        self._notes = list(monitor.DATA_NOTES)
+        self._fb = list(monitor.FALLBACKS)
+        self._heat = monitor.HEAT_KR
+
+    def tearDown(self):
+        monitor.DATA_NOTES[:] = self._notes
+        monitor.FALLBACKS[:] = self._fb
+        monitor.HEAT_KR = self._heat
+
+    # 1. 물가 발표 일정
+    def test_cpi_not_stale_before_scheduled_release(self):
+        from rules import monthly_release_stale
+        due = dict(RULES.monthly_release_due)["CPIAUCSL"]
+        # BLS 2027 일정: 2026-12 CPI는 2027-01-13. 그 전날 최신 관측은 2026-11.
+        rel = {(2026, 11): date(2026, 12, 10), (2026, 12): date(2027, 1, 13), (2027, 1): date(2027, 2, 11),
+               (2027, 2): date(2027, 3, 10), (2027, 3): date(2027, 4, 13), (2027, 4): date(2027, 5, 12),
+               (2027, 5): date(2027, 6, 10), (2027, 6): date(2027, 7, 14), (2027, 7): date(2027, 8, 11),
+               (2027, 8): date(2027, 9, 14), (2027, 9): date(2027, 10, 14), (2027, 10): date(2027, 11, 10),
+               (2027, 11): date(2027, 12, 10)}
+        from datetime import timedelta as _td
+        d = date(2026, 12, 27); stale_days = 0
+        while d <= date(2027, 12, 31):
+            seen = max(m for m, r in rel.items() if r + _td(days=1) <= d)
+            stale_days += monthly_release_stale(date(seen[0], seen[1], 1), d, due)
+            d += _td(days=1)
+        self.assertEqual(stale_days, 0)
+        # 옛 70일 한도였다면 묵음으로 판정되는 날이 있었다
+        self.assertGreater((date(2027, 1, 12) - date(2026, 11, 1)).days, 70)
+
+    def test_cpi_real_delay_still_caught(self):
+        from rules import monthly_release_stale
+        due = dict(RULES.monthly_release_due)["CPIAUCSL"]
+        # 2025 정부 폐쇄: 9월 값이 최신인 채 12월 18일까지 감
+        self.assertTrue(monthly_release_stale(date(2025, 9, 1), date(2025, 11, 28), due))
+        self.assertFalse(monthly_release_stale(date(2025, 9, 1), date(2025, 11, 27), due))
+        # 2013 폐쇄: 8월 값이 최신인 채 10월 30일까지
+        self.assertTrue(monthly_release_stale(date(2013, 8, 1), date(2013, 10, 30), due))
+
+    # 2. 규칙 변경 재계산
+    def test_replay_respects_past_buy_block(self):
+        def ent(d, px, blocked):
+            return {'date': d, 'px': px, 'exec': 0.0, 'invalid': False, 'blocked_in': blocked,
+                    'axes_detail': [['인플레', 0.0, 2.0, None], ['금융환경', 0.0, 0.0, None], ['자금시장', 0.0, 0.1, None]],
+                    'tflags': {'below200': [False, False], 'early': False}}
+        es = [ent('2026-01-0%d' % k, 100 + k, True) for k in range(1, 6)]
+        st = monitor.replay_region(es, 'US')
+        self.assertEqual(float(st['exec']), 0.0)        # 매수 차단 날뿐이라 0%에서 못 올라간다
+        es2 = [dict(e, blocked_in=False) for e in es]
+        st2 = monitor.replay_region(es2, 'US')
+        self.assertGreater(float(st2['exec']), 0.0)
+
+    def test_old_entries_infer_block_from_missing_axis(self):
+        e = {'axes_detail': [['인플레', 50.0, None, None], ['미국전이', 0.0, None, None]]}
+        self.assertTrue(monitor.entry_blocked(e))
+        e = {'axes_detail': [['인플레', 0.0, 2.0, None], ['미국전이', 0.0, None, None]]}
+        self.assertFalse(monitor.entry_blocked(e))
+
+    def test_replay_starts_from_held_allocation(self):
+        def ent(d, px, ex):
+            return {'date': d, 'px': px, 'exec': ex, 'invalid': False, 'blocked_in': False,
+                    'axes_detail': [['인플레', 0.0, 2.0, None], ['금융환경', 0.0, 0.0, None], ['자금시장', 0.0, 0.1, None]],
+                    'tflags': {'below200': [False, True], 'early': False}}
+        # 실제 보유 40%, 목표 50%(밴드 안). 90%에서 출발하면 50%로 끝났다.
+        es = [ent('2026-01-0%d' % k, 100 + k, 40.0) for k in range(1, 5)]
+        st = monitor.replay_region(es, 'US')
+        self.assertEqual(float(st['target']), 50.0)
+        self.assertEqual(float(st['exec']), 40.0)
+
+    # 3. 과열 결측·이상값
+    def test_heat_missing_boost_is_recorded(self):
+        monitor.HEAT_KR = None
+        self.assertEqual(monitor._axis_params("경상수지").pct_lo, 70.0)
+        self.assertTrue(any('과열 자료 없음' in n for n in monitor.DATA_NOTES))
+
+    def test_rescore_heat_missing_only_when_recorded(self):
+        e_old = {'axes_detail': [['대외수지', 0, 7000.0, None]]}            # 과열 기록 없는 옛 줄
+        e_new = {'axes_detail': [['대외수지', 0, 7000.0, None]], 'heat': {'avg': None}}
+        self.assertLess(monitor.rescore_entry(e_old, 'KR'), monitor.rescore_entry(e_new, 'KR'))
+
+    def test_outlier_alert(self):
+        axes = [('대외수지', 0.0, -422618.4, None), ('환율', 0.0, -8.44, None), ('미국전이', 0.0, None, None)]
+        notes = monitor.axis_outliers('KR', axes)
+        self.assertEqual(len(notes), 1)
+        self.assertIn('대외수지', notes[0])
+        self.assertEqual(monitor.axis_outliers('US', [('인플레', 0.0, 3.7, None)]), [])
