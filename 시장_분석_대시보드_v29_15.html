@@ -169,6 +169,7 @@ details.fold[open]>summary{margin-bottom:12px;}
       <label class="btn" style="cursor:pointer;" title="파일을 화면에 끌어다 놓아도 됩니다">state.json 열기 (끌어다 놓기도 됩니다)
         <input type="file" id="stateFile" accept="application/json" style="display:none;" onchange="loadStateFile(event)">
       </label>
+      <button class="btn" id="btnWhy" onclick="toggleWhy()">근거 보기</button>
       <button class="btn" id="btnRun" onclick="runAll()">
         <span id="btnIcon">▶</span><span id="btnText">새로고침</span>
       </button>
@@ -201,23 +202,12 @@ details.fold[open]>summary{margin-bottom:12px;}
        아래 카드들은 "왜 그 숫자인가" 이고, 이것은 "오늘 뭘 하나" 다.
        여기서 문장을 다시 만들지 않는다 — monitor 가 만든 것을 그대로
        싣는다. 두 곳에서 만들면 언젠가 다르게 말한다. -->
-  <!-- [v29.62] 첫 화면은 오늘 따를 숫자 하나. 설명·표시 전용 지표는 그 아래. -->
-  <div id="pane_today">
-  <div class="sec-wrap">
-    <div class="sec-hd">✅ 오늘 따를 숫자 <span class="badge">이 숫자만 따릅니다</span></div>
-    <div class="card" id="today"><div class="ph">state.json 을 열어 주세요</div></div>
-  </div>
-  </div>
-
-  <div id="pane_brief">
-  <div class="sec-wrap">
-    <div class="sec-hd">📣 오늘의 설명 <span class="badge">monitor.py 가 쓴 문장</span></div>
-    <div class="card" id="brief"><div class="ph">state.json 을 열어 주세요</div></div>
-  </div>
-  </div>
+  <!-- [v29.62] 첫 화면은 사용자가 만든 숫자 카드(과열·온도·배분)만 둔다.
+       맨 위 배분 요약은 v29.29 에서 사용자가 빼라고 한 것이라 두지 않는다.
+       경고는 배분을 믿기 어려운 일이 있을 때만 한 줄. 긴 설명은 맨 아래 '자세히'. -->
+  <div id="alertBar"></div>
 
   <div id="pane_heat">
-  <details class="fold display-only"><summary>🔥 시장 과열 — 표시 전용, 배분 미반영 (눌러서 펼치기)</summary>
   <div class="sec-wrap">
     <div class="sec-hd">🔥 시장 과열 <span class="badge">표시 전용 · 배분 미반영</span></div>
     <div class="grid-2">
@@ -225,28 +215,32 @@ details.fold[open]>summary{margin-bottom:12px;}
       <div class="card" id="heatus" style="display:none"></div>
     </div>
   </div>
-  </details>
   </div>
 
   <div id="pane_temp">
   <div class="sec-wrap">
-    <div class="sec-hd">🌡️ 붕괴 점수 근거 <span class="badge">축 중 최댓값 · 미국 3축 · 한국 4축</span></div>
+    <div class="sec-hd">🌡️ 시장 온도 <span class="badge">붕괴 점수 · 축 중 최댓값</span></div>
     <div class="grid-2">
       <div class="card" id="s1kr"><div class="ph">-</div></div>
       <div class="card" id="s1us"><div class="ph">-</div></div>
     </div>
   </div>
-
-
   </div>
 
   <div id="pane_alloc">
-
-  <div class="sec-hd">📌 오늘의 배분 <span class="badge">이 숫자가 곧 주식 비중</span></div>
+  <div class="sec-wrap">
+    <div class="sec-hd">📌 오늘의 배분 <span class="badge">이 숫자가 곧 주식 비중</span></div>
     <div class="grid-2">
       <div class="card" id="s3kr"><div class="ph">🇰🇷 한국 — state.json 을 열어 주세요</div></div>
       <div class="card" id="s3us"><div class="ph">🇺🇸 미국 — state.json 을 열어 주세요</div></div>
     </div>
+  </div>
+  </div>
+
+  <div id="pane_brief">
+  <details class="fold" id="briefFold"><summary>📣 오늘의 설명 — 자세히 (눌러서 펼치기)</summary>
+    <div class="card" id="brief"><div class="ph">state.json 을 열어 주세요</div></div>
+  </details>
   </div>
 
   </div>
@@ -649,65 +643,29 @@ function curveText(region){
   return seen.map(p=>`${p[0]}점→${p[1]}%`).join(' · ');
 }
 
-/* [v29.62] 첫 화면 — 오늘 따를 숫자. 판단에 필요한 것만, 숫자로. */
-function renderToday(){
-  const el = document.getElementById('today');
+/* [v29.62] 경고 한 줄 — 배분 숫자를 그대로 믿기 어려운 날에만 띄운다. */
+function renderAlert(){
+  const el = document.getElementById('alertBar');
   if(!el || !STATE) return;
-  let h = '';
-  const stale = STATE.date !== today();
-  if(LOAD_ERR)
-    h += `<div class="r-note c-danger">새 state.json 을 받지 못했습니다 — ${esc(LOAD_ERR)}.
-      아래 숫자는 ${esc(STATE.date)} 에 저장된 값입니다.</div>`;
-  if(stale)
-    h += `<div class="r-note c-warn">${esc(STATE.date)} 실행분입니다. 오늘(${today()}) 실행 기록은 아직 없습니다
-      — 매일 아침 6시 반~7시 반 사이에 갱신됩니다.</div>`;
-  const al = STATE.data_alert || [];
-  if(al.length)
-    h += `<div class="r-note c-danger">자료 이상: ${al.map(esc).join(' · ')}</div>`;
-  if(STATE._rules_mismatch)
-    h += `<div class="r-note c-warn">state 의 규칙 해시가 이 화면과 다릅니다. 숫자는 state 그대로입니다.</div>`;
-  const cl = (STATE.compliance && STATE.compliance.latest) || {};
-  h += '<div class="today-grid">';
+  const msgs = [];
+  if(LOAD_ERR) msgs.push(`새 state.json 을 못 받았습니다 — ${esc(LOAD_ERR)}. ${esc(STATE.date)} 값입니다`);
+  const kstHour = Number(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul',hour:'numeric',hour12:false}));
+  if(STATE.date !== today() && kstHour >= 9) msgs.push(`${esc(STATE.date)} 값입니다 — 오늘 실행 기록이 없습니다`);
   for(const rg of ['US','KR']){
-    const mk = (STATE.markets||{})[rg];
-    const lbl = rg==='US' ? '🇺🇸 미국 주식 비중' : '🇰🇷 한국 주식 비중';
-    if(!mk){ h += `<div class="today-cell"><div class="today-lbl">${lbl}</div><div class="today-num">—</div></div>`; continue; }
-    const r = rr(rg);
-    let chg, chgCls = '';
-    if(mk.score_invalid){ chg = '점수 무효 — 오늘은 지시 없음, 그대로 둡니다'; chgCls = 'c-danger'; }
-    else if(mk.prev_exec==null){ chg = `처음 실행 — ${mk.exec}% 로 맞춥니다`; }
-    else if(mk.exec > mk.prev_exec){ chg = `▲ 매수 ${mk.prev_exec}% → ${mk.exec}% (+${mk.exec-mk.prev_exec}%p)`; chgCls='c-safe'; }
-    else if(mk.exec < mk.prev_exec){ chg = `▼ 매도 ${mk.prev_exec}% → ${mk.exec}% (${mk.exec-mk.prev_exec}%p)`; chgCls='c-warn'; }
-    else chg = '변경 없음 — 그대로 둡니다';
-    const lines = [];
-    lines.push(`붕괴 점수 <b>${Math.round(mk.crash)}</b> → 곡선 <b>${mk.alloc_curve==null?'—':mk.alloc_curve+'%'}</b> · 추세 캡 <b>${mk.cap}%</b> → 목표 <b>${mk.target}%</b>`);
-    if(mk.pend_stale)
-      lines.push(`<span class="c-warn">대기 버림 — 직전 실행이 ${mk.pend_gap==null?'?':mk.pend_gap}일 전이라 확인을 다시 받습니다</span>`);
-    else if(mk.pending!=null){
-      const need = r.confirmation_observations, got = mk.pend_count||1;
-      lines.push(`<span class="c-warn">대기 ${got}/${need}회 — 목표 ${mk.pending}% 가 ${need-got}번 더 나오면 실행</span>`);
-    }
-    else if(!mk.score_invalid && mk.target!=null && Math.abs(mk.target - mk.exec) >= r.hysteresis_band_pp)
-      lines.push(`<span class="c-warn">목표 ${mk.target}% 와 ${Math.abs(mk.target-mk.exec)}%p 차이 — 새 시세가 나오는 날부터 같은 방향 ${r.confirmation_observations}번이면 실행${mk.decide_reason==='same_observation_hold'?' (오늘은 장이 안 열려 세지 않음)':''}</span>`);
-    if(mk.stuck_dir)
-      lines.push(`<span class="c-warn">작은 차이 지속 ${mk.stuck_count||0}/${r.stuck_observations}회 — 다 차면 목표로 옮깁니다</span>`);
-    if(mk.buy_blocked)
-      lines.push(`<span class="c-danger">매수 차단 — 자료가 빠져 비중 확대를 멈췄습니다: ${esc((mk.core_missing||[]).join(', ')||'-')}</span>`);
-    const c = cl[rg];
-    if(c && c.actual!=null)
-      lines.push(`실제 보유 <b>${c.actual}%</b> / 지시 ${c.instructed}% · 차이 <b class="${Math.abs(c.diff_pp||0)>=5?'c-warn':''}">${c.diff_pp>0?'+':''}${c.diff_pp}%p</b> <span class="r-sub">(${esc(c.date||'')} 기록)</span>`);
-    else
-      lines.push(`<span class="r-sub">실제 보유 기록 없음 — <code>python compliance.py record --region ${rg} --actual 비중</code> 으로 남기면 차이가 여기 뜹니다</span>`);
-    h += `<div class="today-cell">
-      <div class="today-lbl">${lbl}</div>
-      <div class="today-num ${mk.score_invalid?'c-danger':''}">${mk.score_invalid?'—':mk.exec+'%'}</div>
-      <div class="today-chg ${chgCls}">${chg}</div>
-      ${lines.map(l=>`<div class="today-line">${l}</div>`).join('')}
-    </div>`;
+    const mk = (STATE.markets||{})[rg]; if(!mk) continue;
+    const nm = rg==='US'?'미국':'한국';
+    if(mk.score_invalid) msgs.push(`${nm} 점수 무효 — 오늘은 지시 없음`);
+    else if(mk.buy_blocked) msgs.push(`${nm} 매수 차단 — 자료 결측(${esc((mk.core_missing||[]).join(', ')||'-')})`);
   }
-  h += '</div>';
-  h += `<div class="r-why r-sub" style="margin-top:8px;">나머지는 주식 밖(현금·단기채)입니다. 아래 설명과 표시 전용 지표는 이 숫자를 바꾸지 않습니다.</div>`;
-  el.innerHTML = h;
+  const fa = STATE.fails_alloc || [];
+  if(fa.length) msgs.push(`배분 자료 수집 실패 ${fa.length}건: ${esc(fa.slice(0,3).join(', '))}`);
+  el.innerHTML = msgs.length ? `<div class="r-note c-danger" style="font-size:13px;">⚠ ${msgs.join(' · ')}</div>` : '';
+}
+function toggleWhy(on){
+  const v = (on===undefined) ? !document.body.classList.contains('show-why') : !!on;
+  document.body.classList.toggle('show-why', v);
+  const b = document.getElementById('btnWhy'); if(b) b.textContent = v ? '근거 접기' : '근거 보기';
+  putKey('showWhy', v ? '1' : '');
 }
 
 /* [v29.62] 과거 하락 검증표 — data/crisis_validation.json 을 monitor 가 state 에 싣는다. */
@@ -1250,6 +1208,8 @@ function renderS3(region){
 mk.score_invalid?'—':mk.exec+'%'}</div>
     <div class="bar-bg"><div class="bar-fill ${mk.score_invalid?'bg-danger':'bg-neutral'}" style="width:${mk.exec}%"></div></div>
     <div class="role-tag role-on">오늘 맞출 주식 비중</div>
+    ${(!mk.score_invalid && mk.target!=null && mk.target!==mk.exec)
+      ? `<div class="r-sub" style="margin-top:6px;">목표 ${mk.target}% · ${mk.pending!=null?'확인 대기 '+(mk.pend_count||1)+'회':'확인 시작 전'}</div>` : ''}
   </div>
 </div>
 <div class="comment">${askLine(['붕괴 점수', '무너질 조건이 켜졌나'],
@@ -1516,7 +1476,7 @@ function histBlock(region){
 
 function renderState(){
   if(!STATE) return;
-  renderToday();
+  renderAlert();
   renderCrisis();
   renderBrief();
   ['KR','US'].forEach(rg=>{ renderS1Card(rg); renderS2(rg); renderS3(rg); });
@@ -1650,6 +1610,7 @@ function 앱등록(){
 
 function boot(){
   initKeys();
+  toggleWhy(getKey('showWhy')==='1');
   initDrop();          // [v29.15] 드래그앤드롭. 정의만 하고 안 부르면 안 된다.
   STATE = cachedState();
   if(STATE) renderState();      // 캐시로 먼저 그려 둔다 — 빈 화면을 안 보여 준다.
