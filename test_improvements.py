@@ -609,3 +609,17 @@ class HeatBoostTests(unittest.TestCase):
         v = (tab[70] + tab[80]) / 2   # 약 75백분위: 평소 0점, 과열이면 점수가 붙는다
         self.assertEqual(pct_score(tab, v, kr), 0.0)
         self.assertGreater(pct_score(tab, v, boosted_params(85, kr)), 0.0)
+
+    def test_heat_saved_in_history_entry(self):
+        su, sk = monitor.HEAT, monitor.HEAT_KR
+        try:
+            monitor.HEAT = {"axes": [{"name": "가격 선행", "score": 89}, {"name": "안전자산 외면", "score": 85}]}
+            monitor.HEAT_KR = {"axes": [{"name": "가격 선행", "score": 90}, {"name": "안전자산 외면", "score": 74}]}
+            self.assertEqual(monitor.heat_hist_entry("US"), {"lead": 89, "safe": 85})
+            kr = monitor.heat_hist_entry("KR")
+            self.assertEqual((kr["lead"], kr["safe"], kr["avg"], kr["boost"]), (90, 74, 82.0, True))
+            monitor.HEAT_KR = None
+            kr = monitor.heat_hist_entry("KR")
+            self.assertEqual((kr["lead"], kr["avg"], kr["boost"]), (None, None, False))
+        finally:
+            monitor.HEAT, monitor.HEAT_KR = su, sk

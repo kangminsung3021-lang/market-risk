@@ -2089,6 +2089,23 @@ def kr_heat_value(heat_kr=None):
     return (sum(vals) / len(vals)) if vals else None
 
 
+def heat_hist_entry(region):
+    """[v29.63] 날짜별 기록에 남길 과열 점수.
+
+    lead = 가격 선행, safe = 안전자산 외면(없으면 None). 한국은 결정에 쓰는
+    과열 평균(avg)과 증폭이 켜졌는지(boost)도 남긴다. 아침 브리핑이 이 값으로
+    어제 대비 화살표를 붙인다. 과열을 못 받은 날은 None 으로 남긴다.
+    """
+    h = HEAT if region == 'US' else HEAT_KR
+    ax = {a.get('name'): a.get('score') for a in ((h or {}).get('axes') or [])}
+    out = {'lead': ax.get('가격 선행'), 'safe': ax.get('안전자산 외면')}
+    if region == 'KR':
+        info = kr_heat_boost_info()
+        out['avg'] = info['heat']
+        out['boost'] = info['on']
+    return out
+
+
 def kr_heat_boost_info():
     """화면·state 용: 오늘 한국 과열 증폭이 켜졌나."""
     P = RULES.for_region('KR')
@@ -3776,6 +3793,7 @@ def main():
                'pending':pending,'pend_dir':pend_dir,'pend_count':pend_count,
                'stuck_dir':stuck_dir,'stuck_count':stuck_count,
                'decide_reason':decide_reason,
+               'heat':heat_hist_entry(region),   # [v29.63] 브리핑의 어제 대비 화살표용
                'px':round(ref['cur'],2) if ref else None}
         if arr and arr[0]['date']==TODAY: arr[0]=entry
         else: arr.insert(0,entry)
