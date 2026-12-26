@@ -410,7 +410,7 @@
  },
  "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
  "date": "2026-12-26",
- "generated": "2026-12-26T15:18:56+09:00",
+ "generated": "2026-12-26T15:26:46+09:00",
  "fails": [
   "휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
   "휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
@@ -511,7 +511,7 @@
    },
    "cap": 25,
    "target": 25.0,
-   "exec": 0.0,
+   "exec": 25.0,
    "alloc_curve": 90.0,
    "prev_exec": 0.0,
    "pending": null,
@@ -519,7 +519,7 @@
    "pend_count": 0,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "same_observation_hold",
+   "decide_reason": "rules_replayed_same_observation_hold",
    "pend_gap": null,
    "hist_gap": 1,
    "hist_stale": false,
@@ -606,15 +606,15 @@
    },
    "cap": 50,
    "target": 50.0,
-   "exec": 0.0,
+   "exec": 25.0,
    "alloc_curve": 90.0,
    "prev_exec": 0.0,
-   "pending": null,
+   "pending": 50.0,
    "pend_stale": false,
-   "pend_count": 0,
+   "pend_count": 1,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "same_observation_hold",
+   "decide_reason": "rules_replayed_same_observation_hold",
    "pend_gap": 1,
    "hist_gap": 1,
    "hist_stale": false,
@@ -1304,13 +1304,13 @@
   "stale": false
  },
  "briefing": {
-  "head": "먼저 볼 것이 1건 있습니다. 배분은 어제와 같습니다.",
+  "head": "오늘 배분이 바뀝니다. 그리고 먼저 볼 것이 1건 있습니다 · 내일 바뀔 수 있습니다 — 변경 대기 1건.",
   "sections": [
    [
     "오늘 할 일",
     [
-     "🇰🇷 한국 주식 0% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다.",
-     "🇺🇸 미국 주식 0% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다."
+     "🇰🇷 한국 주식 0% → 25% 로 조정합니다. (규칙 변경을 지금 규칙으로 다시 계산해 반영) **오늘 움직일 돈이 있습니다.**",
+     "🇺🇸 미국 주식 0% → 25% 로 조정합니다. (규칙 변경을 지금 규칙으로 다시 계산해 반영) **오늘 움직일 돈이 있습니다.** 50% 로 바꾸라는 신호도 대기 중이라, 같은 방향이 한 번 더 나오면 실행합니다."
     ]
    ],
    [
@@ -1319,9 +1319,12 @@
      "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
      "   추세필터: 전지수 200일선 하회: EWY -23.0%↓",
+     "   어제 0% 였습니다. 붕괴 점수가 +0점 움직여 배분이 따라 바뀌었습니다.",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 50% → 작은 쪽 50% 가 목표입니다. 캡이 이겼습니다.",
-     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓"
+     "   오늘 실행은 25% 그대로입니다 — 2일 확인을 기다립니다.",
+     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓",
+     "   어제 0% 였습니다. 붕괴 점수가 +0점 움직여 배분이 따라 바뀌었습니다."
     ]
    ],
    [
@@ -1352,18 +1355,18 @@
   "latest": {
    "US": {
     "date": "2026-12-26",
-    "instructed": 0.0,
+    "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    },
    "KR": {
     "date": "2026-12-26",
-    "instructed": 0.0,
+    "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    }
   },
-  "avg_cash_pct": 100.0,
+  "avg_cash_pct": 91.7,
   "deviations": []
  },
  "heat": {
@@ -1475,11 +1478,11 @@
   "US": [
    {
     "date": "2026-12-26",
-    "ver": "v29.63",
+    "ver": "v29.64",
     "score": 0,
     "crash": 0,
     "bubble": 12,
-    "exec": 0.0,
+    "exec": 25.0,
     "px": 740.23
    },
    {
@@ -1720,11 +1723,11 @@
   "KR": [
    {
     "date": "2026-12-26",
-    "ver": "v29.63",
+    "ver": "v29.64",
     "score": 0,
     "crash": 0,
     "bubble": 100,
-    "exec": 0.0,
+    "exec": 25.0,
     "px": 126.69
    },
    {
@@ -2310,12 +2313,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1333.7072,
-   "rsi": 49.3,
-   "zRet": -0.03,
+   "cur": 1333.4483,
+   "rsi": 49.0,
+   "zRet": -0.04,
    "zVol": 0.99,
-   "fromHigh": -0.1448,
-   "vsMa200": -0.0433
+   "fromHigh": -0.1449,
+   "vsMa200": -0.0435
   }
  ],
  "limits": {

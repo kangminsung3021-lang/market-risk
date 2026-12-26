@@ -2,7 +2,7 @@
  "US": [
   {
    "date": "2026-12-26",
-   "ver": "v29.63",
+   "ver": "v29.64",
    "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
    "score": 0,
    "invalid": false,
@@ -79,16 +79,31 @@
    "trend": true,
    "cap": 50,
    "target": 50.0,
-   "exec": 0.0,
-   "pending": null,
-   "pend_dir": 0,
-   "pend_count": 0,
+   "exec": 25.0,
+   "pending": 50.0,
+   "pend_dir": 1,
+   "pend_count": 1,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "same_observation_hold",
+   "decide_reason": "rules_replayed_same_observation_hold",
    "heat": {
     "lead": 89,
     "safe": 85
+   },
+   "state_basis": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
+   "tflags": {
+    "below200": [
+     false,
+     true
+    ],
+    "early": false
+   },
+   "fx_mom3": null,
+   "replayed": {
+    "from": "2026-11-29",
+    "rows": 26,
+    "exec_before": 0.0,
+    "exec_after": 25.0
    },
    "px": 740.23
   },
@@ -2266,7 +2281,7 @@
  "KR": [
   {
    "date": "2026-12-26",
-   "ver": "v29.63",
+   "ver": "v29.64",
    "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
    "score": 0,
    "invalid": false,
@@ -2355,18 +2370,32 @@
    "trend": true,
    "cap": 25,
    "target": 25.0,
-   "exec": 0.0,
+   "exec": 25.0,
    "pending": null,
    "pend_dir": 0,
    "pend_count": 0,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "same_observation_hold",
+   "decide_reason": "rules_replayed_same_observation_hold",
    "heat": {
     "lead": 44,
     "safe": 70,
     "avg": 57.0,
     "boost": false
+   },
+   "state_basis": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
+   "tflags": {
+    "below200": [
+     true
+    ],
+    "early": false
+   },
+   "fx_mom3": -0.025717399200871793,
+   "replayed": {
+    "from": "2026-11-29",
+    "rows": 26,
+    "exec_before": 0.0,
+    "exec_after": 25.0
    },
    "px": 126.69
   },
@@ -5187,16 +5216,16 @@
    "date": "2026-12-24"
   },
   "USD/KRW": {
-   "cur": 1333.70718,
-   "zRet": -0.02507528359807166,
+   "cur": 1333.44828,
+   "zRet": -0.044307202033357494,
    "zVol": 0.9861909096336144,
-   "rsi": 49.2695960062753,
-   "fromHigh": -0.1447737831747289,
-   "fromLow": 0.015745772075232842,
-   "chg3m": 0.007788073578092674,
-   "vsMa200": -0.04332255458888286,
-   "vsMa50": -0.0010778749857881904,
-   "vsMa20": 0.0004165024196317423,
+   "rsi": 49.04971649527092,
+   "fromHigh": -0.14493980017670388,
+   "fromLow": 0.015548594925455243,
+   "chg3m": 0.007592441181295193,
+   "vsMa200": -0.0435073772064115,
+   "vsMa50": -0.0012679130101615954,
+   "vsMa20": 0.00023201332046579714,
    "date": "2026-12-26"
   },
   "_fred": {
