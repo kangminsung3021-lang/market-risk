@@ -92,6 +92,9 @@ else:
     for name, args in [
         ('ecos_krstock_902Y002_KOR.csv', ('902Y002', 'M', '197001', '203012', 'KOR')),
         ('ecos_krcpi_901Y009_0.csv', ('901Y009', 'M', '196501', '203012', '0')),
+        ('ecos_corp_721Y001_7020000.csv', ('721Y001', 'M', '198001', '203012', '7020000')),
+        ('ecos_ktb3_721Y001_5020000.csv', ('721Y001', 'M', '198001', '203012', '5020000')),
+        ('ecos_export_403Y001_AA.csv', ('403Y001', 'M', '197001', '203012', '*AA')),
     ]:
         try:
             write(name, ['time', 'value', 'item', 'unit'], ecos(*args))
@@ -113,7 +116,8 @@ if FKEY:
 else:
     fails.append('FRED_KEY 없음')
 
-for name, ysym, ssym in [('px_EWY.csv', 'EWY', 'ewy.us'), ('px_KS11.csv', '^KS11', '^kospi')]:
+for name, ysym, ssym in [('px_EWY.csv', 'EWY', 'ewy.us'), ('px_KS11.csv', '^KS11', '^kospi'),
+                         ('px_IXIC.csv', '^IXIC', '^ndq'), ('px_GC.csv', 'GC=F', 'gc.f'), ('px_HG.csv', 'HG=F', 'hg.f')]:
     got = None
     for src, fn, s in [('yahoo', yahoo, ysym), ('stooq', stooq, ssym)]:
         try:
