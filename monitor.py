@@ -31,7 +31,7 @@ from datetime import datetime, timezone, timedelta
 # 규칙 파라미터와 배분 판정은 rules.py 한 곳에만 둔다. 운영과 백테스트가
 # 같은 함수를 써야 검증한 규칙과 실제 지시가 갈라지지 않는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rules import (RULES, alloc_from_score, decide,
+from rules import (RULES, alloc_from_score, decide, BacktestRow, replay_state,
                    percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
                    target_allocation, heat_boost_active, boosted_params)
 import compliance as compliance_log
@@ -283,7 +283,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.63'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.64'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -347,6 +347,9 @@ HEAT_SYM = {'ixic': '^IXIC', 'gspc': '^GSPC', 'hg': 'HG=F', 'gc': 'GC=F'}
 HEAT = None    # collect_heat() 결과. 배분에 안 쓴다.
 HEAT_KR = None # [v29.20] collect_heat_kr() 결과. 배분에 안 쓴다.
 HEAT_SERIES = {}  # [v29.20] collect_heat() 가 받아 둔 종가 배열.
+TREND_FLAGS = {}  # [v29.63] 지역별 200일선 하회 여부·조기 재진입. 이력에 남겨 규칙이 바뀌면 다시 계산한다.
+US_REPLAY_SCORES = {}
+KR_FX_MOM3 = None # [v29.63] 원달러 월말환율 3개월 변화. 이력에 남겨 환율 복귀 판정을 다시 계산한다.
                   #   state 에 싣지 않는다 — 화면이 안 쓰고 파일만 커진다.
 UA_YAHOO = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
             '(KHTML, like Gecko) Chrome/120.0 Safari/537.36')
@@ -2292,6 +2295,8 @@ def kr_crash_v29(us_score):
         # [v29.61] 환율 복귀 판정. 원화가 3개월 전보다 강해졌으면 전년 대비가
         #   아직 높아도 환율 축을 끈다. 전년 대비는 위기 뒤 1년 가까이 높게
         #   남아 1998·2009 복귀를 7~11개월 늦췄다. 3개월 변화를 모르면 끄지 않는다.
+        global KR_FX_MOM3
+        KR_FX_MOM3 = e.get('mom3')
         if (RULES.for_region('KR').fx_reentry_gate and e.get('mom3') is not None
                 and e['mom3'] < 0 and s2 > 0):
             FALLBACKS.append(('usdkrw_eom', '원화 3개월 강세(%.1f%%) — 환율 축 %.0f점을 0으로'
@@ -2504,6 +2509,114 @@ def composite(region, s1c, s1b, s2, s2max, v4):
 # 백테스트와 단위 테스트를 다시 돌려야 한다.
 
 
+# [v29.63] 이력 축 이름 → 눈금표 축 이름
+_HIST_AXIS = {'인플레': '인플레', '금융환경': '금융환경', '자금시장': '자금시장',
+              '대외수지': '경상수지', '환율': '원달러', '주택': '주택가격'}
+
+
+def rescore_entry(entry, region, us_score=0.0):
+    """[v29.63] 이력 한 줄의 원값으로 지금 규칙의 붕괴 점수를 다시 낸다.
+
+    원값이 없는 축은 0으로 둔다(그날도 미측정이었다). 한국 과열 증폭은 그날
+    기록된 과열 평균(heat.avg)이 있을 때만, 환율 복귀 판정은 그날 기록된
+    3개월 변화(fx_mom3)가 있을 때만 적용한다 — 기록이 없는 옛날 줄에서
+    추측하지 않는다.
+    """
+    P = RULES.for_region(region)
+    if region == 'KR':
+        P = boosted_params((entry.get('heat') or {}).get('avg'), P)
+    best = 0.0
+    for a in (entry.get('axes_detail') or []):
+        nm, raw = a[0], (a[2] if len(a) > 2 else None)
+        if nm == '미국전이':
+            continue
+        ax = _HIST_AXIS.get(nm)
+        if ax is None or raw is None:
+            continue
+        try:
+            v = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(v):
+            continue
+        sc = pct_score(PCT_TABLE.get(ax) or {}, v, P)
+        if nm == '금융환경':
+            sc *= P.nfci_axis_scale
+        if nm == '환율' and P.fx_reentry_gate:
+            m3 = entry.get('fx_mom3')
+            if m3 is not None and m3 < 0:
+                sc = 0.0
+        best = max(best, sc)
+    if region == 'KR':
+        best = max(best, float(us_score or 0.0))
+    return best
+
+
+def recap_entry(entry, region):
+    """[v29.63] 이력 한 줄의 추세 캡을 지금 규칙으로 다시 낸다.
+
+    200일선 판정 기록(tflags)이 있으면 그것으로 계산한다. 없으면(v29.63 이전
+    줄) 옛 캡 값을 옮긴다: 옛 규칙에서 0은 '전부 200일선 아래'였으므로 지금의
+    전량 이탈 캡으로 바꾸고, 50·100은 그대로 둔다(옛 규칙에서도 같은 뜻).
+    """
+    P = RULES.for_region(region)
+    tf = entry.get('tflags')
+    if tf and isinstance(tf.get('below200'), list):
+        cap = trend_cap_from_signals(tf['below200'], early_reentry=bool(tf.get('early')), params=P)
+        return apply_short_trend_cap(cap, tf.get('short') or [], params=P)
+    try:
+        cap = float(entry.get('cap'))
+    except (TypeError, ValueError):
+        return P.trend_cap_incomplete
+    if cap <= 0.0:
+        return P.trend_cap_all_below
+    return cap
+
+
+def replay_region(entries, region, us_scores=None, max_rows=60, max_days=120):
+    """[v29.63] 오늘을 뺀 최근 이력을 지금 규칙으로 다시 돌린 마지막 상태(없으면 None)."""
+    rows = []
+    es = sorted((e for e in entries if e.get('date') and e.get('date') != TODAY),
+                key=lambda e: e['date'])
+    if not es:
+        return None
+    try:
+        last_d = datetime.strptime(es[-1]['date'], '%Y-%m-%d').date()
+    except (ValueError, TypeError):
+        return None
+    es = [e for e in es[-max_rows:]
+          if (last_d - datetime.strptime(e['date'], '%Y-%m-%d').date()).days <= max_days]
+    prev_px = None
+    for e in es:
+        px = e.get('px')
+        new_obs = not (px is not None and prev_px is not None and px == prev_px)
+        price = px if px else (prev_px or 1.0)
+        us = (us_scores or {}).get(e['date'], 0.0) if region == 'KR' else 0.0
+        rows.append(BacktestRow(
+            date=datetime.strptime(e['date'], '%Y-%m-%d').date(), price=float(price),
+            score=round(rescore_entry(e, region, us), 4), trend_cap=float(recap_entry(e, region)),
+            valid=not e.get('invalid'), new_observation=new_obs))
+        if px:
+            prev_px = px
+    st = replay_state(rows, RULES.for_region(region))
+    if st is None:
+        return None
+    st['rows'] = len(rows)
+    st['from'] = rows[0].date.isoformat()
+    return st
+
+
+def needs_replay(prev):
+    """[v29.63] 직전 실행 상태가 지금 규칙으로 만든 것이 아니면 다시 계산한다.
+
+    규칙 해시가 바뀌었거나, 재계산 기준(state_basis)이 없는 옛 줄이면 한 번
+    다시 계산한다. 다시 계산한 뒤의 줄에는 state_basis 가 남아 반복하지 않는다.
+    """
+    if not prev:
+        return False
+    return prev.get('state_basis') != RULES.sha256
+
+
 def pending_carries_over(prev, rules_sha256=None):
     """[v29.60] 직전 이력의 대기·고착 카운트를 이어받아도 되는가.
 
@@ -2542,6 +2655,7 @@ def trend_filter(region):
     for s in refs:
         d = F.get(s)
         flags.append(None if not d or d.get(key) is None else d[key] < 0)
+    TREND_FLAGS.setdefault(region, {})['short'] = list(flags)
     new_cap = int(apply_short_trend_cap(cap, flags, params=P))
     if new_cap < cap:
         return new_cap, '%s · %d일선 하회 — 단기 캡 %d%%' % (desc, P.short_trend_ma_days, new_cap), True
@@ -2575,6 +2689,7 @@ def _trend_filter_200(region):
         early = bool(d and d.get('vsMa50') is not None and d.get('vsMa20') is not None
                      and d['vsMa50'] > 0 and d['vsMa20'] > 0)
     cap = int(trend_cap_from_signals(flags, early_reentry=early, params=P))
+    TREND_FLAGS[region] = {'below200': list(flags), 'early': bool(early)}   # [v29.63] 재계산용 기록
     got = sum(f is not None for f in flags)
     if got == 0:
         return cap, '데이터없음 — 부분 캡', True
@@ -2746,7 +2861,14 @@ def brief_action(c):
     if c.get('buy_blocked'):
         return ('%s 주식 %d%% 유지 — 목표는 %d%% 지만 자료가 빠져 비중 확대를 막았습니다.'
                 % (lbl, ex, c['target']))
+    _why = (' (규칙 변경을 지금 규칙으로 다시 계산해 반영)'
+            if str(c.get('decide_reason') or '').startswith('rules_replayed') else '')
     if c.get('pending') is not None:
+        # [v29.63] 오늘 조정과 다음 대기가 함께 있을 수 있다(규칙 변경 재계산 직후).
+        if prev is not None and prev != ex:
+            return ('%s 주식 %d%% → %d%% 로 조정합니다.%s **오늘 움직일 돈이 있습니다.** '
+                    '%d%% 로 바꾸라는 신호도 대기 중이라, 같은 방향이 한 번 더 나오면 실행합니다.'
+                    % (lbl, prev, ex, _why, c['pending']))
         return ('%s 주식 %d%% 유지 — %d%% 로 바꾸라는 신호가 오늘 나왔습니다. '
                 '내일도 같은 방향이면 실행합니다.' % (lbl, ex, c['pending']))
     if prev is None:
@@ -2754,8 +2876,8 @@ def brief_action(c):
                 '2일 확인을 건너뛰었습니다.' % (lbl, ex))
     if prev == ex:
         return '%s 주식 %d%% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다.' % (lbl, ex)
-    return ('%s 주식 %d%% → %d%% 로 조정합니다. **오늘 움직일 돈이 있습니다.**'
-            % (lbl, prev, ex))
+    return ('%s 주식 %d%% → %d%% 로 조정합니다.%s **오늘 움직일 돈이 있습니다.**'
+            % (lbl, prev, ex, _why))
 
 
 def brief_why(c):
@@ -3528,6 +3650,10 @@ def main():
     mail_lines=[]; alerts=[]; cards=[]
     # [v29] 미국 점수를 먼저 낸다 — 한국 전이 축이 이 값을 쓴다
     us_new, us_axes = us_crash_v29()
+    # [v29.63] 한국 재계산의 미국전이 축: 미국 이력을 지금 규칙으로 다시 매긴 점수
+    global US_REPLAY_SCORES
+    US_REPLAY_SCORES = {e['date']: rescore_entry(e, 'US')
+                        for e in hist.get('US', []) if e.get('date')}
     for region in ['KR','US']:
         # 구 요인 점수: 표시 전용. 배분에는 쓰지 않는다.
         c=calc_score(R['usCrash' if region=='US' else 'krCrash'])
@@ -3737,9 +3863,22 @@ def main():
         #   지우면 방어가 하루, 고착은 최대 닷새 늦어진다.
         #   이제 규칙 해시가 같으면 이어받는다. 해시가 없는 옛 이력은
         #   어떤 규칙으로 쌓였는지 모르므로 한 번 버린다(종전과 같은 쪽).
-        if prev and not pending_carries_over(prev):
-            prev_dir = 0; prev_count = 0
-            prev_stuck_dir = 0; prev_stuck_count = 0
+        replay = None
+        if needs_replay(prev):
+            # [v29.63] 규칙이 바뀌었으면 최근 이력을 지금 규칙으로 다시 돌려
+            #   그 상태에서 이어 간다. 옛 규칙의 실행 배분에서 출발하면 새 규칙
+            #   배분이 이틀 확인을 처음부터 다시 받느라 늦게 반영됐다.
+            #   시장 신호에 대한 이틀 확인은 그대로다.
+            replay = replay_region(arr, region, US_REPLAY_SCORES)
+            if replay is not None:
+                prev_exec = float(replay['exec'])
+                prev_dir = int(replay['pending_dir']); prev_count = int(replay['pending_count'])
+                prev_stuck_dir = int(replay['stuck_dir']); prev_stuck_count = int(replay['stuck_count'])
+                FALLBACKS.append((region, '규칙 변경 — 최근 %d일을 지금 규칙으로 다시 계산: 직전 실행 %s%% → %s%%'
+                                  % (replay['rows'], prev['exec'], replay['exec'])))
+            elif not pending_carries_over(prev):
+                prev_dir = 0; prev_count = 0
+                prev_stuck_dir = 0; prev_stuck_count = 0
         # [v29.58] 판정은 rules.decide() 하나다. 무효·첫 실행·간격 폐기·
         #   매수 차단·고착 차이 해소를 여기서 다시 구현하지 않는다.
         #   백테스트도 같은 함수를 부르므로 검증한 규칙과 지시가 같다.
@@ -3773,6 +3912,19 @@ def main():
             params=RULES.for_region(region),
         )
         exec_a = _decision.exec_alloc
+        if replay is not None:
+            # [v29.63] 재계산으로 출발점이 옮겨졌어도, 결측 날에는 실제 직전 보유보다
+            #   늘리지 않는다(매수 차단의 뜻은 '지금 들고 있는 것보다 사지 않는다').
+            if core_missing and exec_a > float(prev['exec']):
+                exec_a = float(prev['exec'])
+                _decision = _decision.__class__(exec_a, _decision.pending_dir, _decision.pending_count,
+                                                _decision.pending_target, _decision.stuck_dir,
+                                                _decision.stuck_count, 'buy_blocked', True)
+            elif float(replay['exec']) != float(prev['exec']):
+                _decision = _decision.__class__(exec_a, _decision.pending_dir, _decision.pending_count,
+                                                _decision.pending_target, _decision.stuck_dir,
+                                                _decision.stuck_count, 'rules_replayed_' + _decision.reason,
+                                                _decision.buy_blocked_applied)
         pend_dir = _decision.pending_dir
         pend_count = _decision.pending_count
         pending = _decision.pending_target
@@ -3794,6 +3946,11 @@ def main():
                'stuck_dir':stuck_dir,'stuck_count':stuck_count,
                'decide_reason':decide_reason,
                'heat':heat_hist_entry(region),   # [v29.63] 브리핑의 어제 대비 화살표용
+               'state_basis':RULES.sha256,       # [v29.63] 이 줄의 실행 상태를 만든 규칙
+               'tflags':TREND_FLAGS.get(region),   # [v29.63] 규칙이 바뀌면 캡을 다시 계산
+               'fx_mom3':KR_FX_MOM3 if region=='KR' else None,
+               'replayed':None if replay is None else {'from':replay['from'],'rows':replay['rows'],
+                                                       'exec_before':prev['exec'],'exec_after':replay['exec']},
                'px':round(ref['cur'],2) if ref else None}
         if arr and arr[0]['date']==TODAY: arr[0]=entry
         else: arr.insert(0,entry)
@@ -3830,7 +3987,8 @@ def main():
             #   계산 자체는 남긴다(composite 의 mode 판정에 쓰이고, 가중치가
             #   0 이라는 것은 테스트로 보장된다). 내보내지 않을 뿐이다.
             #   재현: 검증_표시점수.py
-            'delta':(comp-prev['score']) if prev else None,'hist7':hist7,
+            # [v29.63] 규칙이 바뀐 날은 어제 점수도 지금 규칙으로 다시 매겨 비교한다.
+            'delta':(comp-(rescore_entry(prev, region, US_REPLAY_SCORES.get(prev.get('date'), 0.0)) if replay is not None else prev['score'])) if prev else None,'hist7':hist7,
             'detail':detail,'judge':judge})
         if prev:
             if exec_a!=prev['exec']:

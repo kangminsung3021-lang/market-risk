@@ -623,3 +623,82 @@ class HeatBoostTests(unittest.TestCase):
             self.assertEqual((kr["lead"], kr["avg"], kr["boost"]), (None, None, False))
         finally:
             monitor.HEAT, monitor.HEAT_KR = su, sk
+
+
+class RulesReplayTests(unittest.TestCase):
+    """v29.63 규칙이 바뀌면 최근 이력을 지금 규칙으로 다시 계산한다."""
+
+    def _entries(self, caps, pxs, raw_cpi=3.0):
+        out = []
+        for i, (cap, px) in enumerate(zip(caps, pxs)):
+            out.append({"date": "2026-12-%02d" % (i + 1), "exec": 0.0, "cap": cap, "px": px,
+                        "axes_detail": [["인플레", 0, raw_cpi, None], ["금융환경", 0, 0.05, None],
+                                        ["자금시장", 0, 0.05, None]]})
+        return out
+
+    def test_replay_matches_backtest_engine(self):
+        from rules import run_backtest, BacktestRow
+        saved = monitor.TODAY
+        try:
+            monitor.TODAY = "2026-12-31"
+            es = self._entries([0, 0, 50, 50, 0, 0, 0], [100, 101, 102, 103, 99, 99, 98])
+            st = monitor.replay_region(es, "US")
+            rows = []
+            prev = None
+            for e in es:
+                rows.append(BacktestRow(date=date.fromisoformat(e["date"]), price=float(e["px"]),
+                                        score=round(monitor.rescore_entry(e, "US"), 4),
+                                        trend_cap=float(monitor.recap_entry(e, "US")),
+                                        new_observation=not (prev is not None and e["px"] == prev)))
+                prev = e["px"]
+            last = run_backtest(rows, RULES.for_region("US"))["ledger"][-1]
+            for k in ("exec", "pending_dir", "pending_count", "stuck_dir", "stuck_count"):
+                self.assertEqual(st[k], last[k], k)
+            # 옛 규칙 캡 0 은 지금 규칙의 전량 이탈 캡(25)으로 옮겨진다.
+            self.assertEqual(st["exec"], 25.0)
+        finally:
+            monitor.TODAY = saved
+
+    def test_replay_excludes_today(self):
+        saved = monitor.TODAY
+        try:
+            es = self._entries([0, 0, 0], [100, 101, 102])
+            monitor.TODAY = es[-1]["date"]
+            st = monitor.replay_region(es, "US")
+            self.assertEqual(st["date"], es[-2]["date"])
+        finally:
+            monitor.TODAY = saved
+
+    def test_recap_uses_flags_when_recorded(self):
+        us = RULES.for_region("US")
+        self.assertEqual(monitor.recap_entry({"cap": 0}, "US"), us.trend_cap_all_below)
+        self.assertEqual(monitor.recap_entry({"cap": 50}, "US"), 50.0)
+        e = {"cap": 0, "tflags": {"below200": [True, False], "early": False}}
+        self.assertEqual(monitor.recap_entry(e, "US"), us.trend_cap_partial)
+        e = {"tflags": {"below200": [True], "early": True}}
+        self.assertEqual(monitor.recap_entry(e, "KR"), RULES.for_region("KR").trend_cap_clear)
+
+    def test_needs_replay_once(self):
+        self.assertFalse(monitor.needs_replay(None))
+        self.assertTrue(monitor.needs_replay({"exec": 0}))
+        self.assertTrue(monitor.needs_replay({"exec": 0, "state_basis": "옛해시"}))
+        self.assertFalse(monitor.needs_replay({"exec": 0, "state_basis": RULES.sha256}))
+
+    def test_rescore_kr_boost_and_fx_gate_from_record(self):
+        tab = RULES.pct_table_dict["원달러"]
+        v = (tab[70] + tab[80]) / 2
+        e = {"axes_detail": [["환율", 0, v, None]]}
+        self.assertEqual(monitor.rescore_entry(e, "KR"), 0.0)
+        e_hot = dict(e, heat={"avg": 85})
+        self.assertGreater(monitor.rescore_entry(e_hot, "KR"), 0.0)
+        e_gate = dict(e_hot, fx_mom3=-0.02)
+        self.assertEqual(monitor.rescore_entry(e_gate, "KR"), 0.0)
+        self.assertEqual(monitor.rescore_entry({"axes_detail": []}, "KR", us_score=40), 40.0)
+
+    def test_brief_shows_change_and_pending_after_replay(self):
+        c = {"label": "🇺🇸 미국", "exec": 25.0, "prev": 0.0, "pending": 50.0, "target": 50.0,
+             "decide_reason": "rules_replayed_inside_hysteresis_band"}
+        t = monitor.brief_action(c)
+        self.assertIn("0% → 25%", t)
+        self.assertIn("50%", t)
+        self.assertIn("규칙 변경", t)

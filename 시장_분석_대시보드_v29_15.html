@@ -1356,7 +1356,9 @@ function mkAllocReceipt(region, type){
       mk.score_invalid?'점수 무효 — 매매 지시 없음'
       : (mk.buy_blocked?`매수 차단 — 목표는 ${mk.target}% 지만 ${mk.exec}% 에서 멈춥니다`
       : (mk.pend_stale?`며칠 쉬어서 확인을 다시 받습니다 — ${mk.exec}% 유지`
-      : (hasPend?`변경 대기 — ${mk.exec}% 유지, 내일 확인되면 ${mk.pending}%`
+      : (hasPend?((mk.prev_exec!=null && mk.prev_exec!==mk.exec)
+          ? `주식 ${mk.prev_exec}% → ${mk.exec}% 로 조정 · ${mk.pending}% 신호는 한 번 더 확인되면 실행`
+          : `변경 대기 — ${mk.exec}% 유지, 내일 확인되면 ${mk.pending}%`)
       : (mk.prev_exec==null?`주식 ${mk.exec}% 로 맞춘다`
       : (mk.prev_exec===mk.exec?'기존 배분 유지':`주식 ${mk.prev_exec}% → ${mk.exec}% 로 조정`)))))}</div>
     ${mk.buy_blocked?`<div class="r-note c-danger">데이터가 빠져서 비중 확대를 막았습니다.

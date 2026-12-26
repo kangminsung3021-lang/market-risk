@@ -808,6 +808,22 @@ def load_rows(path: str | Path) -> tuple[list[BacktestRow], str]:
     return rows_from_csv_text(raw.decode("utf-8-sig")), digest
 
 
+def replay_state(rows: Sequence["BacktestRow"], params: RuleParams = RULES) -> dict | None:
+    """[v29.63] 지나간 관측을 지금 규칙으로 다시 돌린 마지막 상태.
+
+    규칙이 바뀌면 운영 이력의 실행 배분은 옛 규칙의 결과다. 그 값을 새 규칙의
+    출발점으로 쓰면 새 규칙 배분이 이틀 확인을 처음부터 다시 받느라 늦게
+    반영된다(12-26 실측: 한국 0%가 남음). 그래서 최근 관측을 새 규칙으로
+    다시 돌려 '처음부터 이 규칙이었다면 지금 어디였나'를 구한다.
+    엔진은 run_backtest 그대로다 — 운영 재계산과 백테스트가 갈라지지 않게.
+    두 행 미만이면 None.
+    """
+    if len(rows) < 2:
+        return None
+    ledger = run_backtest(rows, params)["ledger"]
+    return dict(ledger[-1])
+
+
 def run_backtest(
     rows: Sequence[BacktestRow],
     params: RuleParams = RULES,
