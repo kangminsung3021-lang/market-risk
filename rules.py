@@ -221,6 +221,14 @@ class RuleParams:
     #   미국은 네 방식 모두 연수익이 낮아져 켜지 않는다(CHANGELOG v29.63).
     heat_boost_threshold: float = 0.0
     heat_boost_pct_lo: float = 70.0
+    # [v29.65] 붕괴 축 결측 처리. 신선도 한도를 넘겨 결측이 된 축은
+    #   0점(평온)이 아니라 max(마지막으로 잰 점수, missing_axis_floor)로 본다.
+    #   50점이면 배분 상한이 35%라 결측 중에는 비중을 줄인다. 결측 중
+    #   매수 차단은 그대로 두고, 미국 물가·금융환경이 빠졌을 때 직전 배분을
+    #   묶던 '판단 보류'는 쓰지 않는다(위기 중에 팔지 못했다). 0이면 끈다.
+    #   근거: 누락 14가지 방안 × 빈도·길이 9가지 × 지표 조합 × 미국·한국·
+    #   다른 나라 6곳 시험에서 하락 통과와 최대낙폭이 가장 좋았다(CHANGELOG v29.65).
+    missing_axis_floor: float = 50.0
 
     # 지역별 덮어쓰기: (지역, ((필드, 값), ...)). 배분·점수·추세 판정은
     # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
@@ -315,6 +323,9 @@ class RuleParams:
             raise ValueError("heat_boost_threshold는 0~100이어야 합니다")
         if not (0.0 <= self.heat_boost_pct_lo < self.pct_hi):
             raise ValueError("heat_boost_pct_lo는 0 이상, pct_hi 미만이어야 합니다")
+        _finite("missing_axis_floor", self.missing_axis_floor)
+        if not (0.0 <= self.missing_axis_floor <= 100.0):
+            raise ValueError("missing_axis_floor는 0~100이어야 합니다")
         _finite("short_trend_cap", self.short_trend_cap)
         if not (0.0 <= self.short_trend_cap <= 100.0):
             raise ValueError("short_trend_cap은 0~100%여야 합니다")
@@ -423,7 +434,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311"
+APPROVED_PARAMS_SHA256 = "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -1079,6 +1090,24 @@ def boosted_params(heat: float | None, params: RuleParams = RULES) -> RuleParams
     if heat_boost_active(heat, params):
         return replace(params, pct_lo=params.heat_boost_pct_lo, region_overrides=())
     return params
+
+
+def missing_axis_score(last_score: float | None,
+                       params: RuleParams = RULES) -> float:
+    """[v29.65] 결측이 된 붕괴 축의 점수. 마지막으로 잰 점수와 바닥값 중 큰 값.
+
+    바닥값이 0이면(꺼짐) 종전처럼 0점이다.
+    """
+    floor = float(params.missing_axis_floor or 0.0)
+    if floor <= 0:
+        return 0.0
+    try:
+        last = float(last_score) if last_score is not None else 0.0
+    except (TypeError, ValueError):
+        last = 0.0
+    if not math.isfinite(last):
+        last = 0.0
+    return clip(max(last, floor), 0.0, 100.0)
 
 
 def pct_score(table: Mapping[float, float], value: float,

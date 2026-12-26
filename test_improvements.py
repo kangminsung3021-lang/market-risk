@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311"
+APPROVED_LITERAL = "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b"
 
 
 def row(day, price, score, **kwargs):
@@ -702,3 +702,79 @@ class RulesReplayTests(unittest.TestCase):
         self.assertIn("0% → 25%", t)
         self.assertIn("50%", t)
         self.assertIn("규칙 변경", t)
+
+
+class MissingAxisFloorTests(unittest.TestCase):
+    """[v29.65] 붕괴 축 결측은 평온이 아니다: max(마지막 점수, 50점)으로 보고 줄인다."""
+
+    def setUp(self):
+        self._fr, self._ec = monitor.FR, monitor.EC
+        self._fb = list(monitor.FALLBACKS)
+
+    def tearDown(self):
+        monitor.FR, monitor.EC = self._fr, self._ec
+        monitor.FALLBACKS[:] = self._fb
+
+    def test_floor_value_in_rules(self):
+        self.assertEqual(RULES.missing_axis_floor, 50.0)
+        from rules import missing_axis_score
+        self.assertEqual(missing_axis_score(None), 50.0)
+        self.assertEqual(missing_axis_score(80.0), 80.0)
+        self.assertEqual(missing_axis_score(float("nan")), 50.0)
+        self.assertEqual(missing_axis_score(30.0, RuleParams(missing_axis_floor=0.0)), 0.0)
+
+    def test_us_all_fred_missing_reduces_instead_of_freezing(self):
+        # 실제 운영 함수: FRED가 통째로 빠진 날
+        monitor.FR = {}
+        score, axes = monitor.us_crash_v29()
+        self.assertEqual(score, 0.0)                       # 종전: 평온
+        self.assertTrue(all(a[2] is None for a in axes))
+        hist = [{'date': '2000-01-01', 'axes_detail': [['자금시장', 80.0, 1.2, None]]}]
+        fl, fax = monitor.apply_missing_floor('US', score, axes, hist)
+        self.assertEqual(fl, 80.0)                         # 마지막 점수가 더 높으면 그 값
+        self.assertTrue(all(a[2] is None for a in fax))    # 원값은 결측 표시 그대로
+        fl2, _ = monitor.apply_missing_floor('US', score, axes, [])
+        self.assertEqual(fl2, 50.0)
+        # 무효(직전 배분 묶기)로 가지 않는다
+        miss = [a[0] for a in fax if a[2] is None]
+        self.assertEqual(monitor.axis_hold_flags('US', fax, miss), (False, False))
+        # 50점이면 배분 상한 35%, 매수 차단 중에도 줄이는 쪽은 이틀 확인 뒤 집행
+        P = RULES.for_region('US')
+        tgt = target_allocation(fl2, 100.0, params=P)
+        self.assertEqual(tgt, 35.0)
+        d1 = decide(90.0, tgt, valid=True, buy_blocked=True, gap_days=1, params=P)
+        d2 = decide(d1.exec_alloc, tgt, pending_dir=d1.pending_dir, pending_count=d1.pending_count,
+                    valid=True, buy_blocked=True, gap_days=1, params=P)
+        self.assertEqual(d2.exec_alloc, 35.0)
+        # 종전 규칙(무효 → 보류)이었다면 90%에 묶였다
+        self.assertEqual(decide(90.0, tgt, valid=False, params=P).exec_alloc, 90.0)
+
+    def test_kr_own_axes_missing_and_us_transfer(self):
+        monitor.EC = {}
+        score, axes = monitor.kr_crash_v29(50.0)           # 미국 결측 바닥값이 전이된 경우
+        own = [a for a in axes if a[0] != '미국전이']
+        self.assertTrue(all(a[2] is None for a in own))
+        fl, fax = monitor.apply_missing_floor('KR', score, axes, [])
+        self.assertEqual(fl, 50.0)
+        us = [a for a in fax if a[0] == '미국전이'][0]
+        self.assertEqual(us[1], 50.0)                      # 미국전이는 미국 점수 그대로
+        miss = [a[0] for a in fax if a[2] is None and a[0] != '미국전이']
+        self.assertEqual(monitor.axis_hold_flags('KR', fax, miss), (False, False))
+
+    def test_no_missing_is_unchanged(self):
+        axes = [('인플레', 12.0, 3.1, None), ('금융환경', 0.0, 0.1, None), ('자금시장', 0.0, 0.05, None)]
+        self.assertEqual(monitor.apply_missing_floor('US', 12.0, axes, []), (12.0, axes))
+
+    def test_floor_off_keeps_old_behavior(self):
+        axes = [('인플레', 0.0, None, None)]
+        P = RuleParams(missing_axis_floor=0.0)
+        self.assertEqual(monitor.apply_missing_floor('US', 0.0, axes, [], params=P), (0.0, axes))
+
+    def test_last_score_skips_missing_days(self):
+        hist = [{'date': '2000-01-03', 'axes_detail': [['인플레', 50.0, None, None]]},
+                {'date': '2000-01-02', 'axes_detail': [['인플레', 64.0, 5.1, None]]}]
+        self.assertEqual(monitor._last_axis_score(hist, '인플레'), 64.0)
+
+    def test_replay_rescore_treats_missing_as_floor(self):
+        e = {'date': '2000-01-01', 'axes_detail': [['인플레', 0, None, None], ['금융환경', 0, 0.0, None]]}
+        self.assertEqual(monitor.rescore_entry(e, 'US'), 50.0)

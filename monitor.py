@@ -13,8 +13,9 @@
     화면 표시 전용이며 배분에 넣지 않는다.
   - 점수 → 배분 곡선에 200일선 추세필터 캡을 씌우고, 15%p 넘는
     변경은 같은 방향 이틀 연속(2일 확인)일 때만 집행한다.
-  - 핵심 자료가 결측이면 매수 방향을 차단하고, 점수가 성립하지
-    않으면 지시 없이 직전 배분을 유지한다. 결측을 '평온'으로
+  - 핵심 자료가 결측이면 매수 방향을 차단한다. 붕괴 축이 결측이면
+    그 축을 마지막 점수와 50점 중 큰 값으로 보고 비중을 줄인다(v29.65).
+    점수를 아예 계산할 수 없을 때만 지시 없이 직전 배분을 유지한다. 결측을 '평온'으로
     읽지 않는 것이 이 프로그램의 핵심 안전 규칙이다.
   - 산출물: history.json(2일 확인 입력), state.json(대시보드 단일
     출처), 아침 브리핑(콘솔·메일·Actions 요약 공통 문장).
@@ -33,7 +34,7 @@ from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rules import (RULES, alloc_from_score, decide, BacktestRow, replay_state,
                    percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
-                   target_allocation, heat_boost_active, boosted_params)
+                   target_allocation, heat_boost_active, boosted_params, missing_axis_score)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -283,7 +284,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.64'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.65'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -2531,7 +2532,15 @@ def rescore_entry(entry, region, us_score=0.0):
         if nm == '미국전이':
             continue
         ax = _HIST_AXIS.get(nm)
-        if ax is None or raw is None:
+        if ax is None:
+            continue
+        if raw is None:
+            # [v29.65] 그날 결측이던 축은 결측 규칙대로 본다(종전 0점).
+            try:
+                rec = float(a[1]) if len(a) > 1 and a[1] is not None else None
+            except (TypeError, ValueError):
+                rec = None
+            best = max(best, missing_axis_score(rec, P))
             continue
         try:
             v = float(raw)
@@ -2550,6 +2559,64 @@ def rescore_entry(entry, region, us_score=0.0):
     if region == 'KR':
         best = max(best, float(us_score or 0.0))
     return best
+
+
+def axis_hold_flags(region, axes, axis_missing):
+    """붕괴 축 결측 때문에 점수를 '무효(직전 배분 유지)'로 볼지.
+
+    반환: (new_inputs_missing, all_axes_missing). 둘 중 하나라도 참이면 무효다.
+    [v29.11] 그 지역 고유 축이 전부 결측이면 점수가 성립하지 않았다.
+    [v29.56] 미국 물가·금융환경 결측은 미국만 무효로 봤다.
+    [v29.65] 결측 축 바닥값이 켜져 있으면 둘 다 거짓이다. 보류는 직전 배분을
+      묶어서, 위기 직전 물가·금융환경이 빠지면 200일선이 깨져도 팔지 못했다
+      (누락 시험: 미국 최대낙폭 −44%). 이제 빠진 축을 50점 이상으로 보고
+      줄이며, 결측 중 매수 차단은 그대로다.
+    """
+    if RULES.for_region(region).missing_axis_floor > 0:
+        return False, False
+    new_inputs_missing = (region == 'US' and
+                          ((not FR.get('CPIAUCSL')) or (not FR.get('NFCI'))))
+    _own = [nm for nm, _sc, _rw, _dt in axes if nm != '미국전이']
+    _own_missing = [nm for nm in axis_missing if not nm.startswith('미국:')]
+    all_axes_missing = bool(_own) and len(_own_missing) == len(_own)
+    return new_inputs_missing, all_axes_missing
+
+
+def _last_axis_score(entries, name):
+    """[v29.65] 이력에서 그 축을 마지막으로 잰 날의 점수. 결측이던 날(원값 None)은 건너뛴다."""
+    for e in entries or []:
+        if e.get('date') == TODAY:
+            continue
+        for a in (e.get('axes_detail') or []):
+            if a and a[0] == name and len(a) > 2 and a[2] is not None:
+                try:
+                    v = float(a[1])
+                except (TypeError, ValueError):
+                    return None
+                return v if math.isfinite(v) else None
+    return None
+
+
+def apply_missing_floor(region, score, axes, entries, params=None):
+    """[v29.65] 결측 축을 0점(평온)이 아니라 max(마지막 점수, 바닥값)으로 본다.
+
+    원값(rw)은 None 그대로 둔다 — 결측 판정·매수 차단은 그 표시로 계속 걸린다.
+    미국전이는 원값이 없는 축이라 대상이 아니다(미국 점수에 이미 반영된다).
+    """
+    P = params or RULES.for_region(region)
+    if not P.missing_axis_floor:
+        return score, axes
+    out = []; best = 0.0
+    for nm, sc_, rw, dt in axes:
+        if rw is None and nm != '미국전이':
+            last = _last_axis_score(entries, nm)
+            new = missing_axis_score(last, P)
+            if new > (sc_ or 0.0):
+                FALLBACKS.append((region, '%s 축 결측 — %.0f점으로 보고 비중을 줄인다(마지막 점수 %s)'
+                                  % (nm, new, '없음' if last is None else '%.0f' % last)))
+            sc_ = max(float(sc_ or 0.0), new)
+        out.append((nm, sc_, rw, dt)); best = max(best, float(sc_ or 0.0))
+    return max(float(score or 0.0), best), out
 
 
 def recap_entry(entry, region):
@@ -3650,6 +3717,8 @@ def main():
     mail_lines=[]; alerts=[]; cards=[]
     # [v29] 미국 점수를 먼저 낸다 — 한국 전이 축이 이 값을 쓴다
     us_new, us_axes = us_crash_v29()
+    # [v29.65] 결측 축은 평온이 아니다. 한국 미국전이 축도 이 값을 받는다.
+    us_new, us_axes = apply_missing_floor('US', us_new, us_axes, hist.get('US', []))
     # [v29.63] 한국 재계산의 미국전이 축: 미국 이력을 지금 규칙으로 다시 매긴 점수
     global US_REPLAY_SCORES
     US_REPLAY_SCORES = {e['date']: rescore_entry(e, 'US')
@@ -3663,6 +3732,7 @@ def main():
             new_crash, axes = us_new, us_axes
         else:
             new_crash, axes = kr_crash_v29(us_new)
+            new_crash, axes = apply_missing_floor('KR', new_crash, axes, hist.get('KR', []))
         # [v29.3] 거품도 지역별로. 한국은 주택, 미국은 밸류에이션.
         # [v29.5] 한국 거품은 대용지표다. 무엇을 재고 무엇을 안 재는지 함께 싣는다.
         #   0점을 '한국 주식이 싸다'로 읽으면 안 되기 때문이다.
@@ -3784,14 +3854,7 @@ def main():
         #   성립하고, 미국 축 결측은 위에서 axis_missing 으로 전파돼
         #   매수 차단으로 이미 걸린다. 무효까지 시키면 한국 방어가
         #   미국 자료 문제로 통째로 멈춘다.
-        new_inputs_missing = (region == 'US' and
-                              ((not FR.get('CPIAUCSL')) or (not FR.get('NFCI'))))
-        # [v29.11] 그 지역의 붕괴 축이 **전부** 결측이면 점수 자체가 성립하지
-        #   않는다. 미국은 CPI·NFCI 로 이미 걸리지만 자금시장만 남는 경우가
-        #   있고, 한국은 고유 3축이 전멸해도 미국전이만으로 통과하고 있었다.
-        _own = [nm for nm, _sc, _rw, _dt in axes if nm != '미국전이']
-        _own_missing = [nm for nm in axis_missing if not nm.startswith('미국:')]
-        all_axes_missing = bool(_own) and len(_own_missing) == len(_own)
+        new_inputs_missing, all_axes_missing = axis_hold_flags(region, axes, axis_missing)
         score_invalid = (len(core_missing) >= len(CORE) and
                          all(not F.get(s_) for s_ in CORE)) \
                         or new_inputs_missing or all_axes_missing \

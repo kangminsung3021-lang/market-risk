@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.64",
+ "version": "v29.65",
  "rules": {
   "alloc_points": [
    [
@@ -406,9 +406,10 @@
     "fx_reentry_gate": true,
     "heat_boost_threshold": 80.0
    }
-  }
+  },
+  "missing_axis_floor": 50.0
  },
- "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
+ "rules_sha256": "476626784904f0e8453a5741bdb00691415fb4692ea8798493d15299ea70131b",
  "date": "2026-12-26",
  "generated": "2026-12-26T15:26:46+09:00",
  "fails": [
