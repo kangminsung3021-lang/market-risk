@@ -410,7 +410,7 @@
  },
  "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
  "date": "2026-12-26",
- "generated": "2026-12-26T11:38:28+09:00",
+ "generated": "2026-12-26T13:45:14+09:00",
  "fails": [
   "휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
   "휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
@@ -425,6 +425,12 @@
    "crash": 0,
    "bubble": 100,
    "score": 0,
+   "heat_boost": {
+    "heat": 57.0,
+    "threshold": 80.0,
+    "pct_lo_boosted": 70.0,
+    "on": false
+   },
    "axes": [
     [
      "대외수지",
@@ -527,18 +533,13 @@
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
-   "px": 126.69,
-   "heat_boost": {
-    "heat": 57.0,
-    "threshold": 80.0,
-    "pct_lo_boosted": 70.0,
-    "on": false
-   }
+   "px": 126.69
   },
   "US": {
    "crash": 0,
    "bubble": 12,
    "score": 0,
+   "heat_boost": null,
    "axes": [
     [
      "인플레",
@@ -629,8 +630,7 @@
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점).",
-   "px": 740.23,
-   "heat_boost": null
+   "px": 740.23
   }
  },
  "data_alert": [],
@@ -662,6 +662,8 @@
      0.0
     ]
    ],
+   "heat_boost_threshold": 0.0,
+   "heat_boost_pct_lo": 70.0,
    "pct_lo": 80.0,
    "pct_hi": 90.0,
    "nfci_axis_scale": 1.0,
@@ -672,9 +674,7 @@
    "hysteresis_band_pp": 15.0,
    "confirmation_observations": 2,
    "stuck_gap_pp": 10.0,
-   "stuck_observations": 5,
-   "heat_boost_threshold": 0.0,
-   "heat_boost_pct_lo": 70.0
+   "stuck_observations": 5
   },
   "KR": {
    "alloc_points": [
@@ -703,6 +703,8 @@
      0.0
     ]
    ],
+   "heat_boost_threshold": 80.0,
+   "heat_boost_pct_lo": 70.0,
    "pct_lo": 80.0,
    "pct_hi": 95.0,
    "nfci_axis_scale": 0.7,
@@ -713,9 +715,7 @@
    "hysteresis_band_pp": 15.0,
    "confirmation_observations": 2,
    "stuck_gap_pp": 10.0,
-   "stuck_observations": 5,
-   "heat_boost_threshold": 80.0,
-   "heat_boost_pct_lo": 70.0
+   "stuck_observations": 5
   }
  },
  "crisis_table": {
@@ -1475,7 +1475,7 @@
   "US": [
    {
     "date": "2026-12-26",
-    "ver": "v29.62",
+    "ver": "v29.63",
     "score": 0,
     "crash": 0,
     "bubble": 12,
@@ -1720,7 +1720,7 @@
   "KR": [
    {
     "date": "2026-12-26",
-    "ver": "v29.62",
+    "ver": "v29.63",
     "score": 0,
     "crash": 0,
     "bubble": 100,
@@ -2310,12 +2310,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1333.5103,
-   "rsi": 49.1,
-   "zRet": -0.04,
+   "cur": 1333.3296,
+   "rsi": 48.9,
+   "zRet": -0.05,
    "zVol": 0.99,
-   "fromHigh": -0.1449,
-   "vsMa200": -0.0435
+   "fromHigh": -0.145,
+   "vsMa200": -0.0436
   }
  ],
  "limits": {
