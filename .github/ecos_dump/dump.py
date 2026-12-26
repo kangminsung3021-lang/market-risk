@@ -8,12 +8,22 @@ import csv, json, os, sys, time, urllib.request
 from pathlib import Path
 
 KEY = os.environ.get('ECOS_KEY', '').strip()
+FKEY = os.environ.get('FRED_KEY', '').strip()
 OUT = Path('ecos_out'); OUT.mkdir(exist_ok=True)
 UA = {'User-Agent': 'Mozilla/5.0 (market-risk history check)'}
 
 def safe(msg):
     s = str(msg)
-    return s.replace(KEY, '***') if KEY else s
+    for k in (KEY, FKEY):
+        if k: s = s.replace(k, '***')
+    return s
+
+def fred(sid):
+    # 최신 확정본. 기업이익(CP)은 나중에 고쳐지므로 그 시점 값과 다를 수 있다.
+    url = ('https://api.stlouisfed.org/fred/series/observations?series_id=%s&api_key=%s'
+           '&file_type=json&observation_start=1940-01-01' % (sid, FKEY))
+    j = json.loads(get(url))
+    return [(o['date'], o['value'], o.get('realtime_start')) for o in j.get('observations', [])]
 
 def get(url, timeout=60):
     req = urllib.request.Request(url, headers=UA)
@@ -79,12 +89,29 @@ else:
             write(name, ['time', 'value', 'item', 'unit'], ecos(*args))
         except Exception as e:
             fails.append('%s: %s' % (name, safe(e)))
+    for name, args in [
+        ('ecos_krstock_902Y002_KOR.csv', ('902Y002', 'M', '197001', '203012', 'KOR')),
+        ('ecos_krcpi_901Y009_0.csv', ('901Y009', 'M', '196501', '203012', '0')),
+    ]:
+        try:
+            write(name, ['time', 'value', 'item', 'unit'], ecos(*args))
+        except Exception as e:
+            fails.append('%s: %s' % (name, safe(e)))
     try:
         spans = [('%d0101' % y, '%d1231' % (y + 9)) for y in range(1981, 2031, 10)]
         write('ecos_usdkrw_731Y001_daily.csv', ['time', 'value', 'item', 'unit'],
               ecos('731Y001', 'D', None, None, '0000001', chunk=spans))
     except Exception as e:
         fails.append('usdkrw: %s' % safe(e))
+
+if FKEY:
+    for sid in ('CP', 'CPIAUCSL'):
+        try:
+            write('fred_%s.csv' % sid, ['date', 'value', 'realtime_start'], fred(sid))
+        except Exception as e:
+            fails.append('fred %s: %s' % (sid, safe(e)[:160]))
+else:
+    fails.append('FRED_KEY 없음')
 
 for name, ysym, ssym in [('px_EWY.csv', 'EWY', 'ewy.us'), ('px_KS11.csv', '^KS11', '^kospi')]:
     got = None

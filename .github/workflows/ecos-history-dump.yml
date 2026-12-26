@@ -1,4 +1,4 @@
-# 1회성 검증용: 위기 구간 재검증에 쓸 ECOS 원값 이력과 EWY·코스피 가격을 받는다.
+# 1회성 검증용: 위기 구간 재검증에 쓸 ECOS 원값 이력과 EWY·코스피 가격, FRED 기업이익을 받는다.
 # 이 브랜치(ecos-history-dump)에 push할 때만 돈다. main과 monitor.yml은 건드리지 않는다.
 # 키는 Secrets의 ECOS_KEY로만 받고, 로그·파일에 남기지 않는다.
 name: ecos-history-dump
@@ -22,11 +22,16 @@ jobs:
       - name: 이력 받기
         env:
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          FRED_KEY: ${{ secrets.FRED_KEY }}
         run: python3 .github/ecos_dump/dump.py
       - name: 키가 파일에 섞이지 않았는지 확인
         env:
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
+          FRED_KEY: ${{ secrets.FRED_KEY }}
         run: |
+          if [ -n "$FRED_KEY" ] && grep -rqF -- "$FRED_KEY" ecos_out; then
+            echo "::error::출력 파일에 키 문자열이 있습니다. 올리지 않습니다."; exit 1
+          fi
           if [ -n "$ECOS_KEY" ] && grep -rqF -- "$ECOS_KEY" ecos_out; then
             echo "::error::출력 파일에 키 문자열이 있습니다. 올리지 않습니다."; exit 1
           fi
