@@ -486,6 +486,10 @@
   "heat_boost_pct_lo": 70.0,
   "missing_axis_floor": 50.0,
   "rate_heat_axis": false,
+  "monthly_release_due": {
+   "CPIAUCSL": 27
+  },
+  "heat_missing_boost": false,
   "region_overrides": {
    "US": {
     "pct_hi": 90.0,
@@ -495,13 +499,14 @@
     "pct_hi": 95.0,
     "fx_reentry_gate": true,
     "heat_boost_threshold": 80.0,
-    "rate_heat_axis": true
+    "rate_heat_axis": true,
+    "heat_missing_boost": true
    }
   }
  },
  "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
- "date": "2026-12-26",
- "generated": "2026-12-26T23:34:32+09:00",
+ "date": "2026-12-27",
+ "generated": "2026-12-27T00:41:04+09:00",
  "fails": [
   "휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
   "휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
@@ -520,7 +525,8 @@
     "heat": 57.0,
     "threshold": 80.0,
     "pct_lo_boosted": 70.0,
-    "on": false
+    "on": false,
+    "missing": false
    },
    "axes": [
     [
@@ -622,18 +628,18 @@
    "target": 25.0,
    "exec": 25.0,
    "alloc_curve": 90.0,
-   "prev_exec": 0.0,
+   "prev_exec": 25.0,
    "pending": null,
    "pend_stale": false,
    "pend_count": 0,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "rules_replayed_same_observation_hold",
+   "decide_reason": "same_observation_hold",
    "pend_gap": null,
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-25",
+   "prev_date": "2026-12-26",
    "trend_active": true,
    "trend_desc": "전지수 200일선 하회: EWY -23.0%↓",
    "trend_thin": [],
@@ -717,22 +723,22 @@
    "target": 50.0,
    "exec": 25.0,
    "alloc_curve": 90.0,
-   "prev_exec": 0.0,
+   "prev_exec": 25.0,
    "pending": 50.0,
    "pend_stale": false,
    "pend_count": 1,
    "stuck_dir": 0,
    "stuck_count": 0,
-   "decide_reason": "rules_replayed_same_observation_hold",
+   "decide_reason": "same_observation_hold",
    "pend_gap": 1,
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-25",
+   "prev_date": "2026-12-26",
    "trend_active": true,
    "trend_desc": "일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓",
    "trend_thin": [
-    "SPY 종가가 2일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다."
+    "SPY 종가가 3일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다."
    ],
    "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 25%, 하나만 아래면 50%",
    "core_missing": [],
@@ -828,8 +834,8 @@
   }
  },
  "crisis_table": {
-  "rules_sha256": "4fe446810d7af85c0a6b4a44a5fd7e5b1e766680cba5fe912f68e8961ac07e91",
-  "version": "v29.66",
+  "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
+  "version": "v29.67",
   "definition": "고점 대비 −15% 이상 하락. 바닥에서 25% 반등하면 다음 하락은 새 구간. 일별 종가.",
   "pass_rule": "흔적(고점 직전 21거래일 안에 기존 규칙 붕괴 점수 20점 이상)이 있으면 고점 당일 보유 50% 이하, 없으면 −20%(닿지 않으면 바닥)에서 50% 이하.",
   "assumptions": "배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용. 한국 과열 증폭은 과열 카드 두 축을 발표 시차 반영해 재현한 값으로 판정(과열 백분위 표는 전체 기간 기준). 한국 금리과열 축은 국고채 3년 월평균(다음 달 1일부터 사용)과 코스피 일별 종가로 재현.",
@@ -1413,13 +1419,13 @@
   "stale": false
  },
  "briefing": {
-  "head": "오늘 배분이 바뀝니다. 그리고 먼저 볼 것이 1건 있습니다 · 내일 바뀔 수 있습니다 — 변경 대기 1건.",
+  "head": "먼저 볼 것이 1건 있습니다. 배분은 어제와 같습니다. 그리고 내일 바뀔 수 있습니다 — 변경 대기 1건.",
   "sections": [
    [
     "오늘 할 일",
     [
-     "🇰🇷 한국 주식 0% → 25% 로 조정합니다. (규칙 변경을 지금 규칙으로 다시 계산해 반영) **오늘 움직일 돈이 있습니다.**",
-     "🇺🇸 미국 주식 0% → 25% 로 조정합니다. (규칙 변경을 지금 규칙으로 다시 계산해 반영) **오늘 움직일 돈이 있습니다.** 50% 로 바꾸라는 신호도 대기 중이라, 같은 방향이 한 번 더 나오면 실행합니다."
+     "🇰🇷 한국 주식 25% 유지 — 어제와 같습니다. 오늘 손댈 것 없습니다.",
+     "🇺🇸 미국 주식 25% 유지 — 50% 로 바꾸라는 신호가 오늘 나왔습니다. 내일도 같은 방향이면 실행합니다."
     ]
    ],
    [
@@ -1428,18 +1434,16 @@
      "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
      "   추세필터: 전지수 200일선 하회: EWY -23.0%↓",
-     "   어제 0% 였습니다. 붕괴 점수가 +0점 움직여 배분이 따라 바뀌었습니다.",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 50% → 작은 쪽 50% 가 목표입니다. 캡이 이겼습니다.",
      "   오늘 실행은 25% 그대로입니다 — 2일 확인을 기다립니다.",
-     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓",
-     "   어제 0% 였습니다. 붕괴 점수가 +0점 움직여 배분이 따라 바뀌었습니다."
+     "   추세필터: 일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓"
     ]
    ],
    [
     "믿어도 되는가",
     [
-     "🇺🇸 미국 SPY 종가가 2일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다.",
+     "🇺🇸 미국 SPY 종가가 3일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다.",
      "(배분과 무관) 표시용 수집 실패: 휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다 · 표시용 수집 실패: 휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
     ]
    ],
@@ -1455,27 +1459,27 @@
   ]
  },
  "compliance": {
-  "instructions": 6,
+  "instructions": 8,
   "recorded": 0,
-  "unrecorded": 6,
+  "unrecorded": 8,
   "deviation_days": 0,
   "max_abs_diff_pp": null,
   "adherence_rate": null,
   "latest": {
    "US": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    },
    "KR": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    }
   },
-  "avg_cash_pct": 91.7,
+  "avg_cash_pct": 87.5,
   "deviations": []
  },
  "heat": {
@@ -1585,6 +1589,15 @@
  },
  "hist": {
   "US": [
+   {
+    "date": "2026-12-27",
+    "ver": "v29.67",
+    "score": 0,
+    "crash": 0,
+    "bubble": 12,
+    "exec": 25.0,
+    "px": 740.23
+   },
    {
     "date": "2026-12-26",
     "ver": "v29.66",
@@ -1830,6 +1843,15 @@
    }
   ],
   "KR": [
+   {
+    "date": "2026-12-27",
+    "ver": "v29.67",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 25.0,
+    "px": 126.69
+   },
    {
     "date": "2026-12-26",
     "ver": "v29.66",
@@ -2422,7 +2444,7 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1333.9296,
+   "cur": 1333.9482,
    "rsi": 49.5,
    "zRet": -0.01,
    "zVol": 0.99,
