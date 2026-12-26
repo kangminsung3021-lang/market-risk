@@ -120,7 +120,8 @@ for name, ysym, ssym in [('px_EWY.csv', 'EWY', 'ewy.us'), ('px_KS11.csv', '^KS11
                          ('px_IXIC.csv', '^IXIC', '^ndq'), ('px_GC.csv', 'GC=F', 'gc.f'), ('px_HG.csv', 'HG=F', 'hg.f'),
                          ('px_N225.csv', '^N225', '^nkx'), ('px_GDAXI.csv', '^GDAXI', '^dax'),
                          ('px_FTSE.csv', '^FTSE', '^ukx'), ('px_HSI.csv', '^HSI', '^hsi'),
-                         ('px_EEM.csv', 'EEM', 'eem.us'), ('px_STOXX50E.csv', '^STOXX50E', '^stx')]:
+                         ('px_EEM.csv', 'EEM', 'eem.us'), ('px_STOXX50E.csv', '^STOXX50E', '^stx'),
+                         ('px_SI.csv', 'SI=F', 'si.f'), ('px_CL.csv', 'CL=F', 'cl.f')]:
     got = None
     for src, fn, s in [('yahoo', yahoo, ysym), ('stooq', stooq, ssym)]:
         try:
