@@ -1,7 +1,7 @@
 {
  "_source": "market-monitor",
  "_schema": 8,
- "version": "v29.62",
+ "version": "v29.63",
  "rules": {
   "alloc_points": [
    [
@@ -394,6 +394,8 @@
   "short_trend_ma_days": 0,
   "short_trend_cap": 100.0,
   "fx_reentry_gate": false,
+  "heat_boost_threshold": 0.0,
+  "heat_boost_pct_lo": 70.0,
   "region_overrides": {
    "US": {
     "pct_hi": 90.0,
@@ -401,11 +403,12 @@
    },
    "KR": {
     "pct_hi": 95.0,
-    "fx_reentry_gate": true
+    "fx_reentry_gate": true,
+    "heat_boost_threshold": 80.0
    }
   }
  },
- "rules_sha256": "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf",
+ "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
  "date": "2026-12-26",
  "generated": "2026-12-26T11:38:28+09:00",
  "fails": [
@@ -524,7 +527,13 @@
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
-   "px": 126.69
+   "px": 126.69,
+   "heat_boost": {
+    "heat": 57.0,
+    "threshold": 80.0,
+    "pct_lo_boosted": 70.0,
+    "on": false
+   }
   },
   "US": {
    "crash": 0,
@@ -620,7 +629,8 @@
    "buy_blocked": false,
    "score_invalid": false,
    "judge": "붕괴 신호 없음 (0점).",
-   "px": 740.23
+   "px": 740.23,
+   "heat_boost": null
   }
  },
  "data_alert": [],
@@ -662,7 +672,9 @@
    "hysteresis_band_pp": 15.0,
    "confirmation_observations": 2,
    "stuck_gap_pp": 10.0,
-   "stuck_observations": 5
+   "stuck_observations": 5,
+   "heat_boost_threshold": 0.0,
+   "heat_boost_pct_lo": 70.0
   },
   "KR": {
    "alloc_points": [
@@ -701,15 +713,17 @@
    "hysteresis_band_pp": 15.0,
    "confirmation_observations": 2,
    "stuck_gap_pp": 10.0,
-   "stuck_observations": 5
+   "stuck_observations": 5,
+   "heat_boost_threshold": 80.0,
+   "heat_boost_pct_lo": 70.0
   }
  },
  "crisis_table": {
-  "rules_sha256": "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf",
-  "version": "v29.62",
+  "rules_sha256": "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311",
+  "version": "v29.63",
   "definition": "고점 대비 −15% 이상 하락. 바닥에서 25% 반등하면 다음 하락은 새 구간. 일별 종가.",
   "pass_rule": "흔적(고점 직전 21거래일 안에 기존 규칙 붕괴 점수 20점 이상)이 있으면 고점 당일 보유 50% 이하, 없으면 −20%(닿지 않으면 바닥)에서 50% 이하.",
-  "assumptions": "현금 수익 0, 배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용.",
+  "assumptions": "배당 제외, 편도 10bp, 체결 1일 시차. 미국 1999년 이전 추세는 S&P500 단독, 한국 2001년 이전 추세는 코스피 대용. 한국 과열 증폭은 과열 카드 두 축을 발표 시차 반영해 재현한 값으로 판정(과열 백분위 표는 전체 기간 기준).",
   "regions": {
    "US": {
     "label": "미국",
@@ -932,15 +946,15 @@
     "index": "코스피",
     "start": "1995-10-20",
     "end": "2026-12-24",
-    "pass": 22,
+    "pass": 24,
     "n": 26,
-    "pass_15": 29,
+    "pass_15": 31,
     "n_15": 33,
     "avoid_pct": 70,
     "missed_rebound_pp": 24.2,
     "calm_cost_pp": -3.71,
-    "cagr_pct": 7.19,
-    "cagr_cash0_pct": 7.19,
+    "cagr_pct": 7.15,
+    "cagr_cash0_pct": 7.15,
     "cash_rate": "없음(한국 금리 자료 미수집, 0%)",
     "buy_hold_cagr_pct": 5.48,
     "mdd_pct": -32.2,
@@ -1134,12 +1148,12 @@
       "drop_pct": -18.3,
       "trace": true,
       "driver": "미국전이",
-      "pos_peak": 75.0,
+      "pos_peak": 40.0,
       "pos_at_20_or_trough": 0.0,
-      "strategy_dd_pct": -3.1,
-      "avoided_pct": 83,
+      "strategy_dd_pct": -2.2,
+      "avoided_pct": 88,
       "reentry_days": 658,
-      "ok": false
+      "ok": true
      },
      {
       "peak": "2007-10-31",
@@ -1200,7 +1214,7 @@
       "trace": false,
       "driver": null,
       "pos_peak": 90.0,
-      "pos_at_20_or_trough": 5.0,
+      "pos_at_20_or_trough": 10.0,
       "strategy_dd_pct": -3.4,
       "avoided_pct": 78,
       "reentry_days": 72,
@@ -1264,12 +1278,12 @@
       "drop_pct": -38.6,
       "trace": true,
       "driver": "환율",
-      "pos_peak": 55.0,
-      "pos_at_20_or_trough": 5.0,
-      "strategy_dd_pct": -8.0,
-      "avoided_pct": 79,
+      "pos_peak": 20.0,
+      "pos_at_20_or_trough": 0.0,
+      "strategy_dd_pct": -3.0,
+      "avoided_pct": 92,
       "reentry_days": 6,
-      "ok": false
+      "ok": true
      },
      {
       "peak": "2026-09-23",

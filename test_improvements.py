@@ -28,7 +28,7 @@ from rules import (
 BASE_DIR = Path(__file__).resolve().parent
 # 승인 해시의 리터럴 고정. 규칙을 바꾸려면 rules.py의 승인 상수,
 # 이 값, CHANGELOG.md 기록을 함께 바꿔야 한다. 하나만 바꾸면 실패한다.
-APPROVED_LITERAL = "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf"
+APPROVED_LITERAL = "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311"
 
 
 def row(day, price, score, **kwargs):
@@ -569,3 +569,43 @@ class AuditFixTests(unittest.TestCase):
         self.assertFalse(monitor.alloc_related(
             '휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다'))
         self.assertTrue(monitor.alloc_related('2일확인:직전 실행이 6일 전(2026-12-01) — 대기 방향을 버리고 확인을 다시 받는다'))
+
+
+class HeatBoostTests(unittest.TestCase):
+    """v29.63 한국 과열 증폭."""
+
+    def test_kr_only(self):
+        from rules import heat_boost_active
+        self.assertEqual(RULES.for_region("KR").heat_boost_threshold, 80.0)
+        self.assertEqual(RULES.for_region("US").heat_boost_threshold, 0.0)
+        self.assertFalse(heat_boost_active(99, RULES.for_region("US")))
+
+    def test_boost_lowers_start_only_when_hot(self):
+        from rules import boosted_params
+        kr = RULES.for_region("KR")
+        self.assertEqual(boosted_params(80, kr).pct_lo, 70.0)
+        self.assertEqual(boosted_params(79.9, kr).pct_lo, kr.pct_lo)
+        self.assertEqual(boosted_params(None, kr).pct_lo, kr.pct_lo)
+        self.assertEqual(boosted_params(float("nan"), kr).pct_lo, kr.pct_lo)
+        self.assertEqual(boosted_params(90, kr).pct_hi, kr.pct_hi)
+
+    def test_monitor_kr_axes_use_boost(self):
+        saved = monitor.HEAT_KR
+        try:
+            monitor.HEAT_KR = {"axes": [{"score": 90}, {"score": 75}]}
+            self.assertEqual(monitor._axis_params("경상수지").pct_lo, 70.0)
+            self.assertEqual(monitor._axis_params("인플레").pct_lo, RULES.for_region("US").pct_lo)
+            monitor.HEAT_KR = {"axes": [{"score": 44}, {"score": 70}]}
+            self.assertEqual(monitor._axis_params("경상수지").pct_lo, 80.0)
+            monitor.HEAT_KR = None
+            self.assertEqual(monitor._axis_params("원달러").pct_lo, 80.0)
+        finally:
+            monitor.HEAT_KR = saved
+
+    def test_boost_raises_score_for_same_value(self):
+        from rules import pct_score, boosted_params
+        kr = RULES.for_region("KR")
+        tab = RULES.pct_table_dict["경상수지"]
+        v = (tab[70] + tab[80]) / 2   # 약 75백분위: 평소 0점, 과열이면 점수가 붙는다
+        self.assertEqual(pct_score(tab, v, kr), 0.0)
+        self.assertGreater(pct_score(tab, v, boosted_params(85, kr)), 0.0)

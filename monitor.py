@@ -33,7 +33,7 @@ from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rules import (RULES, alloc_from_score, decide,
                    percentile_of, pct_score, trend_cap_from_signals, apply_short_trend_cap,
-                   target_allocation)
+                   target_allocation, heat_boost_active, boosted_params)
 import compliance as compliance_log
 
 # [v29] 더블클릭 실행 대비.
@@ -283,7 +283,7 @@ BRIEFING = None
 MAIL_TO_RAW = os.environ.get('MAIL_TO', MAIL_USER)
 MAIL_TO_LIST = [a.strip() for a in MAIL_TO_RAW.split(',') if a.strip()]  # 콤마로 여러 명 지정 가능
 
-VERSION = 'v29.62'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
+VERSION = 'v29.63'   # 파일 버전 — 검증 스크립트가 구버전 실행을 잡아내는 데 사용
 # [v29.56] v29.15 에 멈춰 있던 번호를 실제 판으로 올렸다. 주석 태그는
 #   v29.55 까지 가 있는데 번호가 그대로면, 이력의 ver 비교로 옛 대기
 #   방향을 버리는 장치가 로직이 바뀌어도 작동하지 않는다.
@@ -2067,9 +2067,49 @@ AXIS_REGION = {'인플레': 'US', '금융환경': 'US', '자금시장': 'US',
                '경상수지': 'KR', '원달러': 'KR', '주택가격': 'KR'}
 
 
+def kr_heat_value(heat_kr=None):
+    """[v29.63] 한국 과열 = 과열 카드 두 축(가격 선행·안전자산 외면) 점수의 평균.
+
+    한 축만 있으면 그 축 값, 둘 다 없으면 None(증폭 안 함).
+    """
+    h = HEAT_KR if heat_kr is None else heat_kr
+    if not h:
+        return None
+    vals = []
+    for a in (h.get('axes') or []):
+        v = a.get('score')
+        if v is None:
+            continue
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(v):
+            vals.append(v)
+    return (sum(vals) / len(vals)) if vals else None
+
+
+def kr_heat_boost_info():
+    """화면·state 용: 오늘 한국 과열 증폭이 켜졌나."""
+    P = RULES.for_region('KR')
+    hv = kr_heat_value()
+    return {'heat': None if hv is None else round(hv, 1),
+            'threshold': P.heat_boost_threshold,
+            'pct_lo_boosted': P.heat_boost_pct_lo,
+            'on': heat_boost_active(hv, P)}
+
+
 def _axis_params(axis):
     rg = AXIS_REGION.get(axis)
-    return RULES.for_region(rg) if rg else RULES
+    if not rg:
+        return RULES
+    P = RULES.for_region(rg)
+    # [v29.63] 한국 고유 축은 과열이 높은 날 점수가 더 일찍 붙는다.
+    #   미국 축은 과열 증폭이 꺼져 있어(heat_boost_threshold=0) 그대로다.
+    #   미국전이 축은 미국 점수를 그대로 받으므로 여기를 거치지 않는다.
+    if rg == 'KR':
+        return boosted_params(kr_heat_value(), P)
+    return P
 
 
 def _pct_score(axis, value):
@@ -3098,6 +3138,8 @@ def write_state_file(cards, hist, path=None):
     # [v29.62] 지역별 운영 규칙(화면이 곡선·눈금·캡·환율 복귀를 그린다).
     out['rules_region'] = {
         rg: {'alloc_points': [list(p_) for p_ in P_.alloc_points],
+             'heat_boost_threshold': P_.heat_boost_threshold,
+             'heat_boost_pct_lo': P_.heat_boost_pct_lo,
              'pct_lo': P_.pct_lo, 'pct_hi': P_.pct_hi,
              'nfci_axis_scale': P_.nfci_axis_scale,
              'trend_cap_all_below': P_.trend_cap_all_below,
@@ -3130,6 +3172,8 @@ def write_state_file(cards, hist, path=None):
         rg = c.get('region') or ('KR' if '한국' in c['label'] else 'US')
         out['markets'][rg] = {
             'crash': c['s1c'], 'bubble': c['s1b'], 'score': c['score'],
+            # [v29.63] 과열 증폭 상태(한국만 켜져 있다).
+            'heat_boost': kr_heat_boost_info() if rg == 'KR' else None,
             'axes': c.get('axes_detail') or [],
             'valuation': c.get('valuation'),
             # [v29.8] 거품 축이 어느 시점 자료로 계산됐는지. 붕괴 축은 축마다

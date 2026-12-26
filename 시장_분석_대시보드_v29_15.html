@@ -214,7 +214,7 @@ details.fold[open]>summary{margin-bottom:12px;}
 
   <div id="pane_heat">
   <div class="sec-wrap">
-    <div class="sec-hd">🔥 시장 과열 <span class="badge">결정에 안 씀</span></div>
+    <div class="sec-hd">🔥 시장 과열 <span class="badge">한국만 결정에 씀</span></div>
     <div class="grid-2">
       <div class="card" id="heatkr" style="display:none"></div>
       <div class="card" id="heatus" style="display:none"></div>
@@ -405,7 +405,7 @@ const VERSION      = 'v29.62';   // 화면 판 번호(표시용)
 // [v29.62] 판 번호가 아니라 **규칙 해시**로 대조한다. 판 번호는 규칙이 그대로인
 //   수정에도 올라가서 매번 거짓 경고가 떴다. test_improvements 가 이 값이
 //   rules.APPROVED_PARAMS_SHA256 과 같은지 검사한다.
-const RULES_SHA256 = 'fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf';
+const RULES_SHA256 = '035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311';
 const STATE_SCHEMA = 8;          // monitor.py write_state_file 의 _schema 와 같은 값
 
 
@@ -639,7 +639,8 @@ function rr(region){
 function scaleText(region){
   const r = rr(region), s0 = 100 - r.pct_lo, s1 = 100 - r.pct_hi;
   return `각 축 = (${s0} − 내 순위%) ÷ ${s0 - s1} × 100 · 상위 ${s0}%부터 점수, 상위 ${s1}%면 만점`
-       + (region==='US' && r.nfci_axis_scale!=null && r.nfci_axis_scale!==1 ? ` · 금융환경 × ${r.nfci_axis_scale}` : '');
+       + (region==='US' && r.nfci_axis_scale!=null && r.nfci_axis_scale!==1 ? ` · 금융환경 × ${r.nfci_axis_scale}` : '')
+       + ((r.heat_boost_threshold||0) > 0 ? ` · 과열 평균 ${r.heat_boost_threshold} 이상이면 상위 ${100-r.heat_boost_pct_lo}%부터` : '');
 }
 function curveText(region){
   const pts = rr(region).alloc_points || [];
@@ -875,6 +876,9 @@ function renderHeatCard(region){
     return;
   }
   el.style.display='';
+  // [v29.63] 한국 과열은 결정에 쓴다(과열 평균 80 이상이면 붕괴 점수가 더 일찍 붙음). 미국은 안 씀.
+  const used = (rr(region).heat_boost_threshold||0) > 0;
+  const hb = ((STATE.markets||{})[region]||{}).heat_boost || null;
   const boxes = h.axes.map(a=>{
     const v = (a.score===null||a.score===undefined) ? null : Math.round(a.score);
     // 결측을 숨기지 않는다. 짝 수를 항상 함께 찍는다.
@@ -884,11 +888,11 @@ function renderHeatCard(region){
       ? `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝 — 빠짐: ${esc((a.missing||[]).join(', '))}</div>`
       : `<div class="r-sub" style="margin-top:4px">${a.used}/${a.total} 짝</div>`;
     return `
-  <div class="score-box box-off">
+  <div class="score-box ${used?'box-on':'box-off'}">
     <div class="score-label">${esc(a.name)}</div>
     <div class="score-val ${v===null?'':cCls(v)}">${v===null?'—':v}</div>
     <div class="bar-bg"><div class="bar-fill ${v===null?'':bCls(v)}" style="width:${v===null?0:v}%"></div></div>
-    <div class="role-tag role-off">결정에 안 씀</div>
+    <div class="role-tag ${used?'role-on':'role-off'}">${used?'결정에 씀':'결정에 안 씀'}</div>
     ${miss}
   </div>`;
   }).join('');
@@ -906,9 +910,11 @@ function renderHeatCard(region){
   el.innerHTML = `
 <div class="card-hd"><h3>${flag} ${region==='US'?'미국':'한국'} 시장 과열</h3></div>
 <div class="score-row">${boxes}</div>
+${used ? `<div class="r-row"><span><b>과열 평균</b> <span class="r-sub">${rr(region).heat_boost_threshold} 이상이면 붕괴 점수가 상위 ${100-(rr(region).heat_boost_pct_lo||70)}%부터 붙음</span></span>
+  <b class="${hb&&hb.on?'c-warn':''}">${hb&&hb.heat!=null?Math.round(hb.heat):'—'} · ${hb&&hb.on?'켜짐':'꺼짐'}</b></div>` : ''}
 <div class="comment">${askLine(...h.axes.map(a=>[a.name, HEAT_ASK[a.name]||'무엇을 묻는지 정의되지 않았습니다']))}
 ${body}
-<span class="r-sub">배분을 정하는 숫자는 붕괴 점수 하나입니다. 이 숫자는 배분을 바꾸지 않습니다.</span></div>
+<span class="r-sub">${used?'이 숫자는 혼자 배분을 바꾸지 않고, 80 이상일 때 붕괴 점수가 더 일찍 붙게 합니다.':'배분을 정하는 숫자는 붕괴 점수 하나입니다. 이 숫자는 배분을 바꾸지 않습니다.'}</span></div>
 ${caution}
 ${fail}
 <div class="tab-wrap">

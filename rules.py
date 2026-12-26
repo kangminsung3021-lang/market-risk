@@ -214,6 +214,13 @@ class RuleParams:
     #   다시 강해지는 중) 환율 축 점수를 0으로 둔다. 전년 대비는 위기가
     #   끝난 뒤에도 1년 가까이 높게 남아(1998·2009) 복귀를 막았다.
     fx_reentry_gate: bool = False
+    # [v29.63] 과열 증폭: 과열 카드 두 축의 평균이 heat_boost_threshold 이상인
+    #   날에만 그 지역 고유 축의 점수 시작 백분위를 heat_boost_pct_lo로 낮춘다
+    #   (붕괴 신호에 더 일찍 반응). 0이면 꺼짐. 과열이 낮은 날은 지금과 같다.
+    #   한국만 켠다: 통과 22→24, 연수익·최대낙폭·평시 비용은 거의 같다.
+    #   미국은 네 방식 모두 연수익이 낮아져 켜지 않는다(CHANGELOG v29.63).
+    heat_boost_threshold: float = 0.0
+    heat_boost_pct_lo: float = 70.0
 
     # 지역별 덮어쓰기: (지역, ((필드, 값), ...)). 배분·점수·추세 판정은
     # for_region(지역)이 돌려주는 규칙으로 한다. 기본 필드 값은 덮어쓰지
@@ -226,7 +233,8 @@ class RuleParams:
     region_overrides: tuple = (
         ("US", (("pct_hi", 90.0), ("nfci_axis_scale", 1.0))),
         ("KR", (("pct_hi", 95.0),
-                ("fx_reentry_gate", True))),
+                ("fx_reentry_gate", True),
+                ("heat_boost_threshold", 80.0))),
     )
 
     def __post_init__(self) -> None:
@@ -301,6 +309,12 @@ class RuleParams:
             raise ValueError("core_us/core_kr은 비어 있을 수 없습니다")
         if self.short_trend_ma_days not in (0, 20, 50):
             raise ValueError("short_trend_ma_days는 0, 20, 50 중 하나여야 합니다")
+        _finite("heat_boost_threshold", self.heat_boost_threshold)
+        _finite("heat_boost_pct_lo", self.heat_boost_pct_lo)
+        if not (0.0 <= self.heat_boost_threshold <= 100.0):
+            raise ValueError("heat_boost_threshold는 0~100이어야 합니다")
+        if not (0.0 <= self.heat_boost_pct_lo < self.pct_hi):
+            raise ValueError("heat_boost_pct_lo는 0 이상, pct_hi 미만이어야 합니다")
         _finite("short_trend_cap", self.short_trend_cap)
         if not (0.0 <= self.short_trend_cap <= 100.0):
             raise ValueError("short_trend_cap은 0~100%여야 합니다")
@@ -409,7 +423,7 @@ RULES = RuleParams()
 # 승인된 운영 규칙의 해시. 규칙 값을 바꾸면 이 상수와 CHANGELOG.md의
 # 기록을 함께 바꿔야 테스트·CI가 통과한다. 해시만 몰래 바꾸는 것도
 # 테스트가 리터럴 값으로 다시 고정하므로 드러난다.
-APPROVED_PARAMS_SHA256 = "fa8a5bf7c4ab74038a3dfe501c9a778bce5b251a6268e1cd088419ef6cda61bf"
+APPROVED_PARAMS_SHA256 = "035b17000a507db831d7f9b108394e7a80ca8deb460e253ca7598546ede0a311"
 
 
 def clip(value: float, lo: float, hi: float) -> float:
@@ -1026,6 +1040,29 @@ def percentile_of(table: Mapping[float, float], value: float) -> float | None:
                 return float(b)
             return a + (value - lo) / (hi - lo) * (b - a)
     return 100.0
+
+
+def heat_boost_active(heat: float | None, params: RuleParams = RULES) -> bool:
+    """[v29.63] 과열 증폭이 켜지는 날인가. 꺼진 규칙이거나 과열 값이 없으면 False.
+
+    과열 값이 없을 때 켜지 않는 것은 '없는 값을 위험으로 읽지 않기' 위해서가
+    아니라, 증폭은 덧붙인 장치라 자료가 없으면 원래 규칙으로 돌아가는 것이
+    가장 덜 놀라운 동작이기 때문이다.
+    """
+    if not params.heat_boost_threshold or heat is None:
+        return False
+    try:
+        h = float(heat)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(h) and h >= params.heat_boost_threshold
+
+
+def boosted_params(heat: float | None, params: RuleParams = RULES) -> RuleParams:
+    """과열 증폭이 켜진 날이면 점수 시작 백분위를 낮춘 규칙을, 아니면 그대로."""
+    if heat_boost_active(heat, params):
+        return replace(params, pct_lo=params.heat_boost_pct_lo, region_overrides=())
+    return params
 
 
 def pct_score(table: Mapping[float, float], value: float,
