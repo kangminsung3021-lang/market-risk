@@ -1,6 +1,109 @@
 {
  "US": [
   {
+   "date": "2026-12-28",
+   "ver": "v29.67",
+   "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
+   "score": 0,
+   "invalid": false,
+   "s1c": 0,
+   "s1b": 12,
+   "axes_detail": [
+    [
+     "인플레",
+     0,
+     3.73,
+     {
+      "value": 3.7325,
+      "top": 33.8,
+      "start": 20.0,
+      "full": 10.0,
+      "n": 942,
+      "score": 0,
+      "asof": "2026-11-01",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "금융환경",
+     0.0,
+     0.088,
+     {
+      "value": 0.088,
+      "top": 36.7,
+      "start": 20.0,
+      "full": 10.0,
+      "n": 2850,
+      "score": 0,
+      "asof": "2026-12-18",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "자금시장",
+     0,
+     0.05,
+     {
+      "value": 0.05,
+      "top": 50.0,
+      "start": 20.0,
+      "full": 10.0,
+      "n": 6727,
+      "score": 0,
+      "asof": "2026-12-22",
+      "below": true,
+      "floor": 50.0
+     }
+    ]
+   ],
+   "valuation": 2.239,
+   "axes": [
+    [
+     "인플레",
+     0
+    ],
+    [
+     "금융환경",
+     0.0
+    ],
+    [
+     "자금시장",
+     0
+    ]
+   ],
+   "s2": 62,
+   "v4": 12,
+   "mode": "caution",
+   "trend": true,
+   "cap": 50,
+   "target": 50.0,
+   "exec": 25.0,
+   "pending": 50.0,
+   "pend_dir": 1,
+   "pend_count": 1,
+   "stuck_dir": 0,
+   "stuck_count": 0,
+   "decide_reason": "same_observation_hold",
+   "blocked_in": false,
+   "heat": {
+    "lead": 89,
+    "safe": 85
+   },
+   "state_basis": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
+   "tflags": {
+    "below200": [
+     false,
+     true
+    ],
+    "early": false
+   },
+   "fx_mom3": null,
+   "replayed": null,
+   "px": 740.23
+  },
+  {
    "date": "2026-12-27",
    "ver": "v29.67",
    "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
@@ -2387,6 +2490,144 @@
   }
  ],
  "KR": [
+  {
+   "date": "2026-12-28",
+   "ver": "v29.67",
+   "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
+   "score": 0,
+   "invalid": false,
+   "s1c": 0,
+   "s1b": 100,
+   "axes_detail": [
+    [
+     "대외수지",
+     0,
+     -422618.4,
+     {
+      "value": -422618.4,
+      "top": 50.0,
+      "start": 20.0,
+      "full": 5.0,
+      "n": 547,
+      "score": 0,
+      "asof": "202610",
+      "below": true,
+      "floor": 50.0
+     }
+    ],
+    [
+     "환율",
+     0,
+     -8.44,
+     {
+      "value": -8.4448,
+      "top": 50.0,
+      "start": 20.0,
+      "full": 5.0,
+      "n": 547,
+      "score": 0,
+      "asof": "20261130",
+      "below": true,
+      "floor": 50.0
+     }
+    ],
+    [
+     "주택",
+     0,
+     3.23,
+     {
+      "value": 3.2345,
+      "top": 38.9,
+      "start": 20.0,
+      "full": 5.0,
+      "n": 475,
+      "score": 0,
+      "asof": "202611",
+      "below": false,
+      "floor": null
+     }
+    ],
+    [
+     "금리과열",
+     0,
+     56.1,
+     {
+      "value": 56.1,
+      "top": 43.9,
+      "start": 20.0,
+      "full": 5.0,
+      "rate": 0.001,
+      "heat": 27.7,
+      "rate_top": 43.9,
+      "heat_top": 20.8,
+      "asof": "20261224",
+      "rate_asof": "202611",
+      "note": "국고채 3년 6개월 상승과 코스피 1년 수익률이 둘 다 높을 때만 켜진다"
+     }
+    ],
+    [
+     "미국전이",
+     0.0,
+     null,
+     {
+      "note": "한국 위기 8건 중 7건이 외부 충격의 전이였다"
+     }
+    ]
+   ],
+   "valuation": 255.53,
+   "axes": [
+    [
+     "대외수지",
+     0
+    ],
+    [
+     "환율",
+     0
+    ],
+    [
+     "주택",
+     0
+    ],
+    [
+     "금리과열",
+     0
+    ],
+    [
+     "미국전이",
+     0.0
+    ]
+   ],
+   "s2": 74,
+   "v4": 19,
+   "mode": "caution",
+   "trend": true,
+   "cap": 25,
+   "target": 25.0,
+   "exec": 25.0,
+   "pending": null,
+   "pend_dir": 0,
+   "pend_count": 0,
+   "stuck_dir": 0,
+   "stuck_count": 0,
+   "decide_reason": "same_observation_hold",
+   "blocked_in": false,
+   "heat": {
+    "lead": 44,
+    "safe": 70,
+    "avg": 57.0,
+    "boost": false
+   },
+   "state_basis": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
+   "tflags": {
+    "below200": [
+     true
+    ],
+    "early": false
+   },
+   "fx_mom3": -0.025717399200871793,
+   "replayed": null,
+   "px": 126.69
+  },
   {
    "date": "2026-12-27",
    "ver": "v29.67",
@@ -5178,6 +5419,10 @@
   ],
   "baserate": [
    {
+    "date": "20261225",
+    "cur": 3.25
+   },
+   {
     "date": "20261224",
     "cur": 3.25
    },
@@ -5288,6 +5533,10 @@
   ],
   "usdkrw": [
    {
+    "date": "20261225",
+    "cur": 1336.2
+   },
+   {
     "date": "20261224",
     "cur": 1335.4
    },
@@ -5365,6 +5614,10 @@
    }
   ],
   "jpykrw": [
+   {
+    "date": "20261228",
+    "cur": 824.5
+   },
    {
     "date": "20261224",
     "cur": 826.79
@@ -5493,17 +5746,17 @@
    "date": "2026-12-24"
   },
   "USD/KRW": {
-   "cur": 1333.46264,
-   "zRet": -0.3500284257340988,
-   "zVol": 0.9660381047116201,
-   "rsi": 49.02549780268243,
-   "fromHigh": -0.14493059197219116,
-   "fromLow": 0.015559531440985508,
-   "chg3m": 0.007355266830541338,
-   "vsMa200": -0.04284957680301883,
-   "vsMa50": -0.0008004712405858701,
-   "vsMa20": -0.0005478792513215411,
-   "date": "2026-12-27"
+   "cur": 1337.93027,
+   "zRet": -0.06789569794944388,
+   "zVol": 0.8440325814843657,
+   "rsi": 53.18364406082768,
+   "fromHigh": -0.14206576949813415,
+   "fromLow": 0.01896205963589001,
+   "chg3m": 0.00915410059763287,
+   "vsMa200": -0.039028342767886894,
+   "vsMa50": 0.0029273508943388577,
+   "vsMa20": 0.0021061902084378273,
+   "date": "2026-12-28"
   },
   "_fred": {
    "ICSA": {

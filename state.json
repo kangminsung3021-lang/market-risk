@@ -505,8 +505,8 @@
   }
  },
  "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
- "date": "2026-12-27",
- "generated": "2026-12-27T10:54:29+09:00",
+ "date": "2026-12-28",
+ "generated": "2026-12-28T10:23:10+09:00",
  "fails": [
   "휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다",
   "휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
@@ -639,7 +639,7 @@
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-26",
+   "prev_date": "2026-12-27",
    "trend_active": true,
    "trend_desc": "전지수 200일선 하회: EWY -23.0%↓",
    "trend_thin": [],
@@ -734,11 +734,11 @@
    "hist_gap": 1,
    "hist_stale": false,
    "no_hist": false,
-   "prev_date": "2026-12-26",
+   "prev_date": "2026-12-27",
    "trend_active": true,
    "trend_desc": "일부 200일선 하회: SPY +0.4%, QQQ -1.1%↓",
    "trend_thin": [
-    "SPY 종가가 3일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다."
+    "SPY 종가가 4일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다."
    ],
    "trend_rule": "SPY·QQQ 둘 다 200일선 아래면 캡 25%, 하나만 아래면 50%",
    "core_missing": [],
@@ -1443,7 +1443,7 @@
    [
     "믿어도 되는가",
     [
-     "🇺🇸 미국 SPY 종가가 3일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다.",
+     "🇺🇸 미국 SPY 종가가 4일 묵었는데(기준 2026-12-24) 200일선 대비 +0.4% — 경계입니다. 새 종가가 들어오면 캡이 통째로 바뀔 수 있습니다.",
      "(배분과 무관) 표시용 수집 실패: 휴장일:KR 오늘 시세가 어제와 같다(기준 종가 126.69) — 휴장일로 보고 확인을 진행하지 않았다 · 표시용 수집 실패: 휴장일:US 오늘 시세가 어제와 같다(기준 종가 740.23) — 휴장일로 보고 확인을 진행하지 않았다"
     ]
    ],
@@ -1459,27 +1459,27 @@
   ]
  },
  "compliance": {
-  "instructions": 8,
+  "instructions": 10,
   "recorded": 0,
-  "unrecorded": 8,
+  "unrecorded": 10,
   "deviation_days": 0,
   "max_abs_diff_pp": null,
   "adherence_rate": null,
   "latest": {
    "US": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    },
    "KR": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "instructed": 25.0,
     "actual": null,
     "diff_pp": null
    }
   },
-  "avg_cash_pct": 87.5,
+  "avg_cash_pct": 85.0,
   "deviations": []
  },
  "heat": {
@@ -1516,7 +1516,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 85.0,
-    "raw": 0.2596,
+    "raw": 0.2579,
     "base": "2001-08~2026-09",
     "n": 6276
    }
@@ -1547,8 +1547,8 @@
     "name": "코스피 − 구리",
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
-    "pct": 89.0,
-    "raw": 0.2628,
+    "pct": 88.0,
+    "raw": 0.2536,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -1568,7 +1568,7 @@
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
     "pct": 96.0,
-    "raw": 0.4496,
+    "raw": 0.4479,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -1589,6 +1589,15 @@
  },
  "hist": {
   "US": [
+   {
+    "date": "2026-12-28",
+    "ver": "v29.67",
+    "score": 0,
+    "crash": 0,
+    "bubble": 12,
+    "exec": 25.0,
+    "px": 740.23
+   },
    {
     "date": "2026-12-27",
     "ver": "v29.67",
@@ -1843,6 +1852,15 @@
    }
   ],
   "KR": [
+   {
+    "date": "2026-12-28",
+    "ver": "v29.67",
+    "score": 0,
+    "crash": 0,
+    "bubble": 100,
+    "exec": 25.0,
+    "px": 126.69
+   },
    {
     "date": "2026-12-27",
     "ver": "v29.67",
@@ -2338,7 +2356,7 @@
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
    "cur": 3.25,
-   "asof": "2026-12-24"
+   "asof": "2026-12-25"
   },
   {
    "src": "ECOS",
@@ -2370,8 +2388,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 1335.4,
-   "asof": "2026-12-24"
+   "cur": 1336.2,
+   "asof": "2026-12-25"
   },
   {
    "src": "ECOS",
@@ -2381,8 +2399,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 826.79,
-   "asof": "2026-12-24"
+   "cur": 824.5,
+   "asof": "2026-12-28"
   }
  ],
  "tickers": [
@@ -2444,12 +2462,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1333.4626,
-   "rsi": 49.0,
-   "zRet": -0.35,
-   "zVol": 0.97,
-   "fromHigh": -0.1449,
-   "vsMa200": -0.0428
+   "cur": 1337.9303,
+   "rsi": 53.2,
+   "zRet": -0.07,
+   "zVol": 0.84,
+   "fromHigh": -0.1421,
+   "vsMa200": -0.039
   }
  ],
  "limits": {
