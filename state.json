@@ -506,86 +506,104 @@
  },
  "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
  "date": "2026-12-30",
- "generated": "2026-12-30T10:57:38+09:00",
- "fails": [],
- "fails_alloc": [],
- "fails_minor": [],
+ "generated": "2026-12-30T11:20:29+09:00",
+ "fails": [
+  "ECOS:leading(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:export(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:baserate(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:ppi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:ca(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:usdkrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:jpykrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:ca_hist(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:house(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:kr_stock(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:kr_cpi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:usdkrw_eom(네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
+ ],
+ "fails_alloc": [
+  "ECOS:ca_hist(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:house(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:usdkrw_eom(네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
+ ],
+ "fails_minor": [
+  "ECOS:leading(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:export(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:baserate(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:ppi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:ca(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:usdkrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:jpykrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:kr_stock(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "ECOS:kr_cpi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
+ ],
  "markets": {
   "KR": {
-   "crash": 0,
-   "bubble": 100,
-   "score": 0,
+   "crash": 50,
+   "bubble": 0,
+   "score": 50.0,
    "heat_boost": {
-    "heat": 59.0,
+    "heat": null,
     "threshold": 80.0,
     "pct_lo_boosted": 70.0,
-    "on": false,
-    "missing": false
+    "on": true,
+    "missing": true
    },
    "axes": [
     [
      "대외수지",
-     0,
-     -422618.4,
+     50.0,
+     null,
      {
-      "value": -422618.4,
-      "top": 50.0,
-      "start": 20.0,
+      "value": null,
+      "top": null,
+      "start": 30.0,
       "full": 5.0,
       "n": 547,
-      "score": 0,
-      "asof": "202610",
-      "below": true,
-      "floor": 50.0
+      "asof": null
      }
     ],
     [
      "환율",
-     0,
-     -8.44,
+     50.0,
+     null,
      {
-      "value": -8.4448,
-      "top": 50.0,
-      "start": 20.0,
+      "value": null,
+      "top": null,
+      "start": 30.0,
       "full": 5.0,
       "n": 547,
-      "score": 0,
-      "asof": "20261130",
-      "below": true,
-      "floor": 50.0
+      "asof": null
      }
     ],
     [
      "주택",
-     0,
-     3.03,
+     50.0,
+     null,
      {
-      "value": 3.0309,
-      "top": 40.3,
-      "start": 20.0,
+      "value": null,
+      "top": null,
+      "start": 30.0,
       "full": 5.0,
       "n": 475,
-      "score": 0,
-      "asof": "202612",
-      "below": false,
-      "floor": null
+      "asof": null
      }
     ],
     [
      "금리과열",
-     0,
-     56.1,
+     50.0,
+     null,
      {
-      "value": 56.1,
-      "top": 43.9,
+      "value": null,
+      "top": null,
       "start": 20.0,
       "full": 5.0,
-      "rate": 0.001,
-      "heat": 24.1,
-      "rate_top": 43.9,
-      "heat_top": 24.0,
-      "asof": "20261229",
-      "rate_asof": "202611",
+      "rate": null,
+      "heat": null,
+      "rate_top": null,
+      "heat_top": null,
+      "asof": null,
+      "rate_asof": null,
       "note": "국고채 3년 6개월 상승과 코스피 1년 수익률이 둘 다 높을 때만 켜진다"
      }
     ],
@@ -598,30 +616,18 @@
      }
     ]
    ],
-   "valuation": 255.53,
+   "valuation": null,
    "valuation_meta": {
     "measures": "실질주가 (주가지수 ÷ 소비자물가)",
     "not_measured": "기업이익 — 분모가 없어 실적 상승과 거품을 구분 못 한다",
     "proxy": true,
     "warn": "이익 대비가 아니라 주가 수준만 잰다. 실적이 늘어 오른 것도 높게 나온다",
-    "asof": "202611",
-    "nominal": 256.4,
-    "detail": {
-     "value": 255.5269,
-     "top": 0.9,
-     "start": 20.0,
-     "full": 1.0,
-     "n": 546,
-     "score": 100,
-     "asof": "202611",
-     "below": false,
-     "floor": null
-    }
+    "missing": true
    },
    "cap": 25,
    "target": 25.0,
    "exec": 25.0,
-   "alloc_curve": 90.0,
+   "alloc_curve": 35.0,
    "prev_exec": 25.0,
    "pending": null,
    "pend_stale": false,
@@ -638,10 +644,15 @@
    "trend_desc": "전지수 200일선 하회: EWY -24.1%↓",
    "trend_thin": [],
    "trend_rule": "EWY 200일선 아래면 캡 25%. 단 50일선·20일선을 동시에 회복하면 해제 (대용지표 주의: EWY는 달러표시 ETF·2000년 상장이라 코스피 백테스트와 신호가 다르다)",
-   "core_missing": [],
+   "core_missing": [
+    "축:대외수지",
+    "축:환율",
+    "축:주택",
+    "축:금리과열"
+   ],
    "buy_blocked": false,
    "score_invalid": false,
-   "judge": "붕괴 신호 없음 (0점). (참고: 실질주가 레벨 역사상 상위 (이익 분모 없음) — 배분 미반영)",
+   "judge": "붕괴 위험 관찰 (50점) — 대외수지, 환율.",
    "px": 124.86
   },
   "US": {
@@ -740,7 +751,13 @@
    "px": 736.27
   }
  },
- "data_alert": [],
+ "data_alert": [
+  "한국 과열 자료 없음 — 과열 증폭을 켠 것으로 계산(점수 시작 백분위 80→70)",
+  "KR 핵심 자료 결측: 축:대외수지, 축:환율, 축:주택, 축:금리과열 — 비중 확대 차단",
+  "배분 관련 수집 실패: ECOS:ca_hist(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "배분 관련 수집 실패: ECOS:house(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+  "배분 관련 수집 실패: ECOS:usdkrw_eom(네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
+ ],
  "rules_region": {
   "US": {
    "alloc_points": [
@@ -1411,7 +1428,7 @@
   "stale": false
  },
  "briefing": {
-  "head": "오늘은 유지입니다. **내일 바뀔 수 있습니다** — 변경 대기 1건.",
+  "head": "먼저 볼 것이 4건 있습니다. 배분은 어제와 같습니다. 그리고 내일 바뀔 수 있습니다 — 변경 대기 1건.",
   "sections": [
    [
     "오늘 할 일",
@@ -1423,8 +1440,9 @@
    [
     "왜 그 숫자인가",
     [
-     "🇰🇷 한국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
-     "   배분곡선 90% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
+     "🇰🇷 한국 붕괴 점수 50 — 대외수지 50, 환율 50, 주택 50. 점수는 축 중 가장 높은 하나입니다.",
+     "   축 4개가 동시에 켜졌습니다. 점수에는 안 담기는 사실이라 따로 적습니다.",
+     "   배분곡선 35% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
      "   추세필터: 전지수 200일선 하회: EWY -24.1%↓",
      "🇺🇸 미국 붕괴 점수 0 — 축 어느 것도 상위 20% 안에 들지 않았습니다. 시장이 평온하다는 뜻이 아니라 이 눈금이 보는 조건이 아직 아니라는 뜻입니다.",
      "   배분곡선 90% · 추세필터 캡 25% → 작은 쪽 25% 가 목표입니다. 캡이 이겼습니다.",
@@ -1435,15 +1453,18 @@
    [
     "믿어도 되는가",
     [
-     "배분 축 이상 없음. 2일 확인 정상. 오늘 숫자는 그대로 쓸 수 있습니다."
+     "🇰🇷 한국 붕괴 축 결측: 축:대외수지, 축:환율, 축:주택, 축:금리과열",
+     "배분 축 수집 실패: ECOS:ca_hist(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+     "배분 축 수집 실패: ECOS:house(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+     "배분 축 수집 실패: ECOS:usdkrw_eom(네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)",
+     "(배분과 무관) 표시용 수집 실패: ECOS:leading(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:export(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:baserate(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:ppi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:ca(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:usdkrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:jpykrw(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:kr_stock(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다) · 표시용 수집 실패: ECOS:kr_cpi(RuntimeError: 네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
     ]
    ],
    [
     "배분을 바꾸지 않는 참고",
     [
-     "🇰🇷 한국 밸류 점수 100 — 실질주가 레벨이 역사상 상위입니다 (이익 분모 없음).",
-     "🇰🇷 한국 과열 가격 선행 47, 안전자산 외면 71.",
-     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 86.",
+     "🇰🇷 한국 과열 가격 선행 —, 안전자산 외면 —.",
+     "🇺🇸 미국 과열 가격 선행 89, 안전자산 외면 82.",
      "이 숫자들은 배분을 바꾸지 않습니다. 보고 판단을 바꾸면 검증되지 않은 규칙을 스스로 만드는 것입니다."
     ]
    ]
@@ -1484,7 +1505,7 @@
    },
    {
     "name": "안전자산 외면",
-    "score": 86,
+    "score": 82,
     "used": 1,
     "total": 1,
     "missing": []
@@ -1506,8 +1527,8 @@
     "name": "나스닥 − 금",
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
-    "pct": 86.0,
-    "raw": 0.2751,
+    "pct": 82.0,
+    "raw": 0.2375,
     "base": "2001-08~2026-09",
     "n": 6276
    }
@@ -1519,17 +1540,23 @@
   "axes": [
    {
     "name": "가격 선행",
-    "score": 47,
-    "used": 2,
+    "score": null,
+    "used": 0,
     "total": 2,
-    "missing": []
+    "missing": [
+     "코스피 − 구리",
+     "코스피 − 수출"
+    ]
    },
    {
     "name": "안전자산 외면",
-    "score": 71,
-    "used": 2,
+    "score": null,
+    "used": 0,
     "total": 2,
-    "missing": []
+    "missing": [
+     "코스피 − 금",
+     "신용 뒤집기"
+    ]
    }
   ],
   "items": [
@@ -1538,8 +1565,8 @@
     "name": "코스피 − 구리",
     "axis": "가격 선행",
     "why": "가격이 글로벌 실물보다 앞서갔나",
-    "pct": 94.0,
-    "raw": 0.3656,
+    "pct": null,
+    "raw": null,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -1548,8 +1575,8 @@
     "name": "코스피 − 수출",
     "axis": "가격 선행",
     "why": "가격이 국내 실물보다 앞서갔나",
-    "pct": 0.0,
-    "raw": -0.7463,
+    "pct": null,
+    "raw": null,
     "base": "1995-11~2026-07",
     "n": 369
    },
@@ -1558,8 +1585,8 @@
     "name": "코스피 − 금",
     "axis": "안전자산 외면",
     "why": "안전자산이 밀려났나",
-    "pct": 98.0,
-    "raw": 0.5281,
+    "pct": null,
+    "raw": null,
     "base": "2001-08~2026-08",
     "n": 301
    },
@@ -1568,15 +1595,20 @@
     "name": "신용 뒤집기",
     "axis": "안전자산 외면",
     "why": "신용시장이 안 무서워하나",
-    "pct": 44.0,
-    "raw": -0.681,
+    "pct": null,
+    "raw": null,
     "base": "1995-05~2026-07",
     "n": 375
    }
   ],
   "role": "참고용 · 배분 미반영",
   "caution": "표본을 반으로 가르면 두 축이 서로 다른 반쪽에서만 작동한다 — 가격 선행는 후반에 부호가 뒤집힌다. 인수인계 11-F",
-  "fetch_failed": []
+  "fetch_failed": [
+   "ECOS:kospi(<urlopen error timed out>)",
+   "ECOS:corp(<urlopen error timed out>)",
+   "ECOS:ktb3(<urlopen error timed out>)",
+   "ECOS:export(네트워크 연결 불가 — 앞선 요청이 연속 실패해 더 시도하지 않습니다)"
+  ]
  },
  "hist": {
   "US": [
@@ -1864,9 +1896,9 @@
    {
     "date": "2026-12-30",
     "ver": "v29.67",
-    "score": 0,
-    "crash": 0,
-    "bubble": 100,
+    "score": 50.0,
+    "crash": 50,
+    "bubble": 0,
     "exec": 25.0,
     "px": 124.86
    },
@@ -2305,8 +2337,8 @@
    "code": "301Y013/000000",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
-   "cur": 50359.0,
-   "asof": "2026-10"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2316,8 +2348,8 @@
    "code": "731Y001/0000001",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
-   "cur": 1341.1,
-   "asof": "2026-11"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2327,8 +2359,8 @@
    "code": "901Y062/P63A",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": true,
-   "cur": 102.831,
-   "asof": "2026-12"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2338,8 +2370,8 @@
    "code": "902Y002/KOR",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": false,
-   "cur": 256.4,
-   "asof": "2026-11"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2349,8 +2381,8 @@
    "code": "901Y009/0",
    "url": "https://ecos.bok.or.kr/#/Short",
    "used": false,
-   "cur": 120.4,
-   "asof": "2026-11"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2360,8 +2392,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 103.7,
-   "asof": "2026-10"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2371,8 +2403,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 293.57,
-   "asof": "2026-11"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2382,8 +2414,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 3.25,
-   "asof": "2026-12-27"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2393,8 +2425,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 129.27,
-   "asof": "2026-11"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2404,8 +2436,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 50359.0,
-   "asof": "2026-10"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2415,8 +2447,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 1330.3,
-   "asof": "2026-12-29"
+   "cur": null,
+   "asof": null
   },
   {
    "src": "ECOS",
@@ -2426,8 +2458,8 @@
    "code": "100대지표",
    "url": "https://ecos.bok.or.kr/#/StatisticsByTheme/KoreanStat100",
    "used": false,
-   "cur": 819.08,
-   "asof": "2026-12-30"
+   "cur": null,
+   "asof": null
   }
  ],
  "tickers": [
@@ -2489,12 +2521,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1336.5975,
-   "rsi": 51.8,
-   "zRet": 0.2,
+   "cur": 1337.2072,
+   "rsi": 52.3,
+   "zRet": 0.25,
    "zVol": 0.86,
-   "fromHigh": -0.1429,
-   "vsMa200": -0.0387
+   "fromHigh": -0.1425,
+   "vsMa200": -0.0383
   }
  ],
  "limits": {
