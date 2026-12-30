@@ -2700,65 +2700,74 @@
    "date": "2026-12-30",
    "ver": "v29.67",
    "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
-   "score": 50.0,
+   "score": 0,
    "invalid": false,
-   "s1c": 50,
-   "s1b": 0,
+   "s1c": 0,
+   "s1b": 100,
    "axes_detail": [
     [
      "대외수지",
-     50.0,
-     null,
+     0,
+     -422618.4,
      {
-      "value": null,
-      "top": null,
-      "start": 30.0,
+      "value": -422618.4,
+      "top": 50.0,
+      "start": 20.0,
       "full": 5.0,
       "n": 547,
-      "asof": null
+      "score": 0,
+      "asof": "202610",
+      "below": true,
+      "floor": 50.0
      }
     ],
     [
      "환율",
-     50.0,
-     null,
+     0,
+     -8.44,
      {
-      "value": null,
-      "top": null,
-      "start": 30.0,
+      "value": -8.4448,
+      "top": 50.0,
+      "start": 20.0,
       "full": 5.0,
       "n": 547,
-      "asof": null
+      "score": 0,
+      "asof": "20261130",
+      "below": true,
+      "floor": 50.0
      }
     ],
     [
      "주택",
-     50.0,
-     null,
+     0,
+     3.03,
      {
-      "value": null,
-      "top": null,
-      "start": 30.0,
+      "value": 3.0309,
+      "top": 40.3,
+      "start": 20.0,
       "full": 5.0,
       "n": 475,
-      "asof": null
+      "score": 0,
+      "asof": "202612",
+      "below": false,
+      "floor": null
      }
     ],
     [
      "금리과열",
-     50.0,
-     null,
+     0,
+     56.1,
      {
-      "value": null,
-      "top": null,
+      "value": 56.1,
+      "top": 43.9,
       "start": 20.0,
       "full": 5.0,
-      "rate": null,
-      "heat": null,
-      "rate_top": null,
-      "heat_top": null,
-      "asof": null,
-      "rate_asof": null,
+      "rate": 0.001,
+      "heat": 24.1,
+      "rate_top": 43.9,
+      "heat_top": 24.0,
+      "asof": "20261229",
+      "rate_asof": "202611",
       "note": "국고채 3년 6개월 상승과 코스피 1년 수익률이 둘 다 높을 때만 켜진다"
      }
     ],
@@ -2771,31 +2780,31 @@
      }
     ]
    ],
-   "valuation": null,
+   "valuation": 255.53,
    "axes": [
     [
      "대외수지",
-     50.0
+     0
     ],
     [
      "환율",
-     50.0
+     0
     ],
     [
      "주택",
-     50.0
+     0
     ],
     [
      "금리과열",
-     50.0
+     0
     ],
     [
      "미국전이",
      0.0
     ]
    ],
-   "s2": 0,
-   "v4": null,
+   "s2": 74,
+   "v4": 19,
    "mode": "caution",
    "trend": true,
    "cap": 25,
@@ -2807,12 +2816,12 @@
    "stuck_dir": 0,
    "stuck_count": 0,
    "decide_reason": "inside_hysteresis_band",
-   "blocked_in": true,
+   "blocked_in": false,
    "heat": {
-    "lead": null,
-    "safe": null,
-    "avg": null,
-    "boost": true
+    "lead": 46,
+    "safe": 70,
+    "avg": 58.0,
+    "boost": false
    },
    "state_basis": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
    "tflags": {
@@ -2821,7 +2830,7 @@
     ],
     "early": false
    },
-   "fx_mom3": null,
+   "fx_mom3": -0.025717399200871793,
    "replayed": null,
    "px": 124.86
   },
@@ -6239,16 +6248,16 @@
    "date": "2026-12-29"
   },
   "USD/KRW": {
-   "cur": 1337.20721,
-   "zRet": 0.24742457907956578,
+   "cur": 1336.0531,
+   "zRet": 0.15913165352548497,
    "zVol": 0.8561376931495247,
-   "rsi": 52.29013118916902,
-   "fromHigh": -0.1425294243975085,
-   "fromLow": 0.018411380184680373,
-   "chg3m": -0.003470626598075039,
-   "vsMa200": -0.03828327971064189,
-   "vsMa50": 0.002584983645172401,
-   "vsMa20": 0.0008185116234640911,
+   "rsi": 51.31009959341557,
+   "fromHigh": -0.14326948574223347,
+   "fromLow": 0.01753241486861325,
+   "chg3m": -0.0043307061029835125,
+   "vsMa200": -0.0391093254302812,
+   "vsMa50": 0.0017370138749369939,
+   "vsMa20": -2.080751293149324e-06,
    "date": "2026-12-30"
   },
   "_fred": {
