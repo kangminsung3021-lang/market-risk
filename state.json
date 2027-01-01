@@ -506,7 +506,7 @@
  },
  "rules_sha256": "8cad546e8c344d7d927ead41aacf97bf615a8260a8c292347b9e1ee7acb74369",
  "date": "2027-01-01",
- "generated": "2027-01-01T11:42:52+09:00",
+ "generated": "2027-01-01T12:14:03+09:00",
  "fails": [],
  "fails_alloc": [],
  "fails_minor": [],
@@ -2524,12 +2524,12 @@
    "url": "https://finance.yahoo.com/quote/KRW=X",
    "role": "표시용",
    "used": false,
-   "cur": 1331.3285,
-   "rsi": 47.3,
-   "zRet": -0.16,
+   "cur": 1331.1044,
+   "rsi": 47.0,
+   "zRet": -0.17,
    "zVol": 0.62,
-   "fromHigh": -0.1463,
-   "vsMa200": -0.0412
+   "fromHigh": -0.1464,
+   "vsMa200": -0.0414
   }
  ],
  "limits": {
